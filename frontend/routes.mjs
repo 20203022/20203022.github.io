@@ -5,7 +5,7 @@ const notes=JSON.parse(readFileSync('src/portfolio/notes.json','utf8'))
 const routes=[
   ['', '杨风 · 全栈开发工程师'],['projects','项目作品'],['timeline','我的经历'],['contact','联系我'],
   ['about','关于杨风'],['blog','技术随笔'],['lab','交互实验室'],['lab/galaxy','引力星河'],['lab/synth','光谱合成器'],
-  ['lab/highway','日落公路'],['projects/nuobo','Nuobo 外贸独立站'],['projects/portfolio','杨风个人网站'],
+  ['lab/highway','日落公路'],['projects/particles','粒子画布'],['lab/particles','粒子实验室'],['projects/portfolio','杨风个人网站'],
   ...notes.map(([id,title])=>['blog/'+id,title,readFileSync('../articles/article'+id+'.md','utf8').split(/\r?\n/).find(s=>s.trim()&&!s.startsWith('#'))])
 ]
 const enc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')

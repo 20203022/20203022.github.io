@@ -23,7 +23,7 @@ npm run preview
 ## 内容维护
 
 - 文章正文位于 `articles/article<ID>.md`，中英文标题和标签在 `frontend/src/portfolio/notes.json`。新增文章时为它分配唯一编号，同时补充阅读页的相关文章映射。
-- 项目数据和公开联系方式在 `frontend/src/portfolio/content.js` 和 `Book.jsx`。Nuobo 项目配图沿用该项目公开的 AI 陈列示意图。
+- 项目数据和公开联系方式在 `frontend/src/portfolio/content.js` 和 `Book.jsx`。项目封面由 SVG 和 CSS 绘制。
 - 首页山景由 `Landscape.jsx` 实时绘制。引力星河、光谱合成器和日落公路的代码在 `Lab.jsx` 和 `engines.js`，另外 22 种效果在 `components/ParticleNetwork.jsx`。
 - 搜索可用 Ctrl / Command + K 打开。合成器只在首次按键时启动音频。邮件表单打开本机邮件应用，访客在邮件应用中确认发送。
 

@@ -3,12 +3,12 @@ export const profile='https://github.com/20203022'
 export const email='3317987382@qq.com'
 export const apiEnabled=import.meta.env.VITE_ENABLE_API==='true'
 export const projects=[
- {id:'nuobo',title:['Nuobo 外贸独立站','Nuobo storefront'],type:['电商体验','COMMERCE'],tags:['Spring Boot','Thymeleaf','WebGL'],repo:profile+'/nuobo-holiday-inflatables',href:'https://nuobo.store/',
- summary:['把 343 款节日充气装饰放进一个易于浏览、对比和批量询价的产品目录。','A seasonal catalog of 343 inflatables with side-by-side comparisons and wholesale quoting.'],
+ {id:'particles',title:['粒子画布','Particle canvas'],type:['创意编程','CREATIVE CODING'],tags:['Canvas 2D','JavaScript','React'],repo:profile+'/20203022.github.io/blob/source/frontend/src/components/ParticleNetwork.jsx',href:'/lab/particles/',
+ summary:['在一块画布上切换 22 种运动模式，移动指针，看粒子如何聚成文字、旋臂与双螺旋。','Explore 22 motion studies on a single canvas, from particle lettering to spirals and a double helix.'],
  details:[
- ['从场景挑选商品','Shop a display','用户可以从冬日庭院、万圣节门廊和市集入口三种场景出发，点选单品，再查看实拍图和具体尺寸。场景图为 AI 搭配示意。','Visitors explore three AI-illustrated holiday displays, then open product photos and dimensions from numbered hotspots.'],
- ['采购数量和零售库存','Quotes and inventory','批发客户可能需要 100 件，而现货只有 6 件。询价保留客户的完整采购数量，购物车按实物库存限制，让销售团队能直接看到真实需求。','A buyer might request 100 units while six are in stock. The quote keeps their full quantity while the retail cart enforces stock limits.'],
- ['跨页面对比','Compare across pages','买家可以在不同分类中选出三款，切换米和英尺，再把每个型号的数量一起带入询价单。','Buyers can compare three designs across categories, switch between metres and feet and carry quantities into a quote.']
+ ['从点到字','Drawing with dots','先在离屏画布上写字，再沿像素网格取样。每个可见的采样点都可以成为一颗粒子的目标位置。','Letters are drawn offscreen and sampled on a grid. Visible pixels become targets for individual particles.'],
+ ['触摸与移动','Touch and motion','指针位置以画布左上角为原点计算。无论画布在屏幕的哪个位置，粒子都会跟随光标或手指移动。','Pointer coordinates are measured relative to the canvas so interaction follows your cursor or finger as the page moves.'],
+ ['控制节奏','Controlling motion','通过左右按钮逐个体验不同模式，随时暂停查看某一帧。如果设备偏好减少动态效果，画布默认暂停。','Step through the modes, pause to study a frame, or start with motion paused using your device’s reduced-motion preference.']
  ]},
  {id:'portfolio',title:['杨风 · 个人网站','Yang Feng · Portfolio'],type:['交互实验','INTERACTIVE'],tags:['React','Canvas','Vite'],repo:profile+'/20203022.github.io/tree/source',href:'/lab/',
  summary:['将我的项目、技术文章和粒子动画放在一起，用代码绘制一幅会随鼠标起伏的山景。','A home for my projects, writing and experiments, with a generative landscape that responds to movement.'],

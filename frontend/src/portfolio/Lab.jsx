@@ -130,6 +130,15 @@ function Particles(){
 export default function Lab(){
   const {lang}=useLanguage(),zh=lang==='zh',{id}=useParams()
   const piece=pieces.find(p=>p.id===id)
+  if(id==='particles')return <div className="wrap lab-page">
+    <div className="lab-heading"><h1>{zh?'粒子画布':'Particle canvas'}</h1>
+      <Link className="more" to="/lab/">{zh?'全部实验':'All experiments'}<Icon name="arrow"/></Link>
+    </div>
+    <Particles/>
+    <div className="legend"><p>{zh?'移动指针或触摸画布，使用左右按钮切换 22 种模式。':'Move your pointer or touch the canvas. Use the arrows to explore all 22 modes.'}</p>
+      <Link className="more" to="/blog/12/">{zh?'阅读实现笔记':'Read the notes'} <Icon name="arrow" size={16}/></Link>
+    </div>
+  </div>
   return <div className="lab-page">
     <div className="wrap"><small className="eyeline">{piece?piece.tag:'PLAYGROUND'}</small>
       <div className="lab-heading"><h1>{piece?piece.name[zh?0:1]:zh?'交互实验室':'Playground'}</h1>

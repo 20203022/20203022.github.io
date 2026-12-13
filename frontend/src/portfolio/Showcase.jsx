@@ -12,8 +12,17 @@ export function Heading({code, title, href, more}) {
     {href && <Link className="more" to={href}>{more}<Icon name="arrow" size={17}/></Link>}</div>
 }
 export function ProjectArt({id}){
-  return id==='nuobo'
-    ? <div aria-hidden="true" className="work-art winter"><img src="/work/nuobo.webp" alt="" loading="lazy" width="1536" height="1024"/><div><b>NUOBO</b><span>HOLIDAY INFLATABLES</span></div></div>
+  return id==='particles'
+    ? <div aria-hidden="true" className="work-art wave-cover">
+      <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice">
+        {Array.from({length:46},(_,i)=>{
+          const t=i/45
+          const curve='M-20 '+(183+t*76)+' C140 '+(9+t*360)+' 188 '+(356-t*285)+' 315 '+(166-25*t)+' S500 '+(-130+490*t)+' 630 '+(128-84*t)
+          return <path key={i} d={curve} fill="none" stroke={'hsl('+(165+t*53)+' 96% '+(80-t*17)+'%)'} strokeWidth={i%4?2:3} strokeDasharray="0.2 7" strokeLinecap="round"/>
+        })}
+      </svg>
+      <small>22 MODES / PARTICLE CANVAS</small>
+    </div>
     : <div className="work-art studio" aria-hidden="true"><div className="orbit-art">{Array.from({length:40},(_,i)=><i key={i} style={{'--i':i}}/>)}</div><b>YF<span>.</span></b><small>PORTFOLIO / LAB</small></div>
 }
 export function ProjectGrid(){

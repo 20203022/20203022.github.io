@@ -11,7 +11,7 @@ export function Page({title, code, children, subtitle}) {
 }
 export function Work(){
   const {lang}=useLanguage(),zh=lang==='zh'
-  return <><Page title={zh?'项目作品':'Projects'} code="WORK" subtitle={zh?'从业务系统到创意编程，查看项目细节、在线演示和源代码。':'From commerce to creative coding. Explore live projects, implementation details and source code.'}>
+  return <><Page title={zh?'项目作品':'Projects'} code="WORK" subtitle={zh?'从个人网站到创意编程，查看项目细节、在线演示和源代码。':'From web development to creative coding. Explore live projects, implementation details and source code.'}>
     <ProjectGrid/></Page><ContactBand/></>
 }
 export function Missing(){
@@ -28,7 +28,7 @@ export function Project(){
       <div className="actions">{p.href.startsWith('/')?<Link className="button primary" to={p.href}>{zh?'体验粒子实验室':'Open particle lab'}<Icon name="arrow"/></Link>:<a className="button primary" href={p.href} target="_blank" rel="noreferrer">{zh?'打开网站':'Live site'}<Icon name="external"/></a>}<a href={p.repo} className="button secondary" target="_blank" rel="noreferrer"><Icon name="github"/> GitHub</a></div>
     </div><ProjectArt id={p.id}/></section>
     <div className="detail-rows">{p.details.map((row,i)=><section key={row[1]}><small>0{i+1}</small><h2>{row[n]}</h2><p>{row[n+2]}</p></section>)}</div>
-    <div className="project-links"><Link className="more" to={p.id==='nuobo'?'/blog/11/':'/blog/10/'}>{zh?'阅读项目笔记':'Read the case notes'} <Icon name="book"/></Link>
+    <div className="project-links"><Link className="more" to={p.id==='particles'?'/blog/12/':'/blog/10/'}>{zh?'阅读项目笔记':'Read the case notes'} <Icon name="book"/></Link>
     <Link className="more" to={'/projects/'+projects.find(a=>a.id!==id).id+'/'}>{zh?'下一个项目':'Next project'}<Icon name="arrow"/></Link></div>
   </article>
 }

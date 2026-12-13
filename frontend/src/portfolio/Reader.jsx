@@ -22,7 +22,7 @@ const md={
   pre:Code,
   a:({href,children})=>href?.startsWith('/')?<Link to={href}>{children}<Icon name="arrow" size={16}/></Link>:<a href={href} target="_blank" rel="noreferrer">{children}</a>
 }
-const more={2:'6',3:'5',4:'10',5:'3',6:'2',7:'9',8:'7',9:'8',10:'4',11:'10'}
+const more={2:'6',3:'5',4:'10',5:'3',6:'2',7:'9',8:'7',9:'8',10:'4',12:'7'}
 function Article({post}){
   const {lang}=useLanguage(),zh=lang==='zh'
   const [saved,save]=useState(()=>localStorage.getItem('bookmark:'+post.id)==='1')

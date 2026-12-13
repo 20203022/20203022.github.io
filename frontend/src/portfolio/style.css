@@ -64,11 +64,15 @@ h3{font-size:clamp(18px,1.48vw,23px)}
 .work{background:var(--card-bg);border-radius:22px;overflow:hidden;display:block;border:1px solid var(--border)}
 .work:hover,.piece:hover{transform:translateY(-5px);box-shadow:0 15px 42px #132b590f}
 .work-art{position:relative;isolation:isolate;aspect-ratio:1.97;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.winter{background:#123d3b}
-.winter img{position:absolute;inset:0 0 0 auto;height:100%;width:76%;object-fit:cover;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 30%)}
-.winter>div{padding:0 0 0 6%;width:100%;text-align:left;font-family:Georgia,serif;letter-spacing:.14em;line-height:1.25;color:#ffe0a3}
-.winter b{font-size:clamp(18px,2.2vw,36px);display:block;letter-spacing:.08em}
-.winter span{font:600 clamp(6px,.56vw,10px) var(--mono);letter-spacing:.14em}
+
+
+
+
+
+.wave-cover{background:radial-gradient(ellipse at 65% 44%,#124774,#061633 75%)}
+.wave-cover svg{height:100%;width:100%;position:absolute;inset:0;transition:transform .55s}
+.work:hover .wave-cover svg{transform:scale(1.08)}
+.wave-cover small{position:absolute;top:12%;left:7%;font:600 11px var(--mono);letter-spacing:.1em;color:#c3fff6}
 .studio{background:radial-gradient(ellipse at 72% 60%,#425afa,#2039bc 52%,#151b78);color:white;justify-content:flex-start}
 .studio b{font:800 clamp(48px,6.2vw,100px)/1 Arial;letter-spacing:-.09em;margin-left:9%}.studio b span{color:#ff916d}.studio small{position:absolute;bottom:12%;left:10%;font:600 10px var(--mono);letter-spacing:.15em}
 .orbit-art{position:absolute;width:67%;aspect-ratio:1;right:-5%;transform:rotate(-30deg)}
@@ -187,7 +191,7 @@ body:has(dialog[open],.expanded){overflow:hidden}
  .scroll-hint{display:none}.scene-switch{bottom:14px;right:5.5%;padding:3px 6px}.scene-title{font-size:11px}
  .section{padding-top:46px}.heading,.lab-heading{margin-bottom:20px;gap:9px}.eyeline{font-size:11px;margin-bottom:7px}
  .works,.lab-grid,.bio,.contact,.project-lead{grid-template-columns:minmax(0,1fr);gap:21px}
- .work-art{aspect-ratio:1.94}.work-info{padding:19px}.winter b{font-size:clamp(17px,4.6vw,33px)}
+ .work-art{aspect-ratio:1.94}.work-info{padding:19px}
  .work-info p{margin:9px 0 14px;font-size:15px}.work-info h3{font-size:20px}
  .piece{aspect-ratio:1.78}.piece h3{font-size:23px}.more{font-size:13px;gap:5px}
  .note-row{grid-template-columns:1fr auto;gap:10px;padding:20px 0}

@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { useTheme } from '../context/ThemeContext';
-import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/useTheme';
+import { useLanguage } from '../context/useLanguage';
 
 const SHAPES = {
   zh: ['杨风', '<Dev/>', '全栈', 'AI'],
@@ -12,11 +12,10 @@ const TYPEWRITER_TEXTS = {
   en: ['Hello World', 'Yang Feng', 'Full Stack', 'Vibe Coding', 'Claude Code'],
 };
 
-const MODES = 22;
-const MODE_DURATION = 900; // ~15s at 60fps
 
 function getTextPixels(text, width, height) {
   const off = document.createElement('canvas');
+  if (!width || !height) return [];
   off.width = width;
   off.height = height;
   const ctx = off.getContext('2d');
@@ -49,6 +48,7 @@ function buildTextTargets(text, count, w, h) {
 // Build a grid of character-level targets for typewriter
 function buildCharTargets(char, count, w, h, cx, cy, cw, ch) {
   const off = document.createElement('canvas');
+  if (cw < 1 || ch < 1) return [];
   off.width = cw;
   off.height = ch;
   const ctx = off.getContext('2d');
@@ -73,7 +73,7 @@ function buildCharTargets(char, count, w, h, cx, cy, cw, ch) {
   return targets;
 }
 
-export default function ParticleNetwork() {
+export default function ParticleNetwork({ mode = 0, paused = false }) {
   const canvasRef = useRef(null);
   const particlesRef = useRef([]);
   const targetsRef = useRef([]);
@@ -82,7 +82,6 @@ export default function ParticleNetwork() {
   const mouseRef = useRef({ x: -1000, y: -1000, down: false });
   const animRef = useRef(null);
   const modeRef = useRef(0);
-  const timerRef = useRef(0);
   const timeRef = useRef(0);
   const transitionRef = useRef(0);
   const dimsRef = useRef({ w: 0, h: 0 });
@@ -118,30 +117,47 @@ export default function ParticleNetwork() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-    let w, h;
+    const isSameFrame = () => modeRef.current === mode &&
+      canvas.width === canvas.clientWidth && canvas.height === canvas.clientHeight &&
+      particlesRef.current.length > 0;
 
     const resize = () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+      if (!canvas.clientWidth || !canvas.clientHeight) return;
+      modeRef.current = -1;
+      const w = canvas.width = canvas.clientWidth;
+      const h = canvas.height = canvas.clientHeight;
       initParticles(w, h);
     };
-    resize();
-    window.addEventListener('resize', resize);
+    if (!isSameFrame()) resize();
+    const observer = new ResizeObserver(() => {
+      if (isSameFrame()) return;
+      resize();
+      if (paused) animate();
+    });
+    observer.observe(canvas);
 
-    const onMove = (e) => { mouseRef.current.x = e.clientX; mouseRef.current.y = e.clientY; };
+    const onMove = (e) => {
+      const box = canvas.getBoundingClientRect();
+      mouseRef.current.x = e.clientX - box.left;
+      mouseRef.current.y = e.clientY - box.top;
+    };
     const onDown = () => { mouseRef.current.down = true; };
     const onUp = () => { mouseRef.current.down = false; };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('mouseup', onUp);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointerup', onUp);
 
     const isDark = theme === 'dark';
 
     const animate = () => {
+      const { w, h } = dimsRef.current;
+      if (!w || !h) {
+        if (!paused) animRef.current = requestAnimationFrame(animate);
+        return;
+      }
       const t = timeRef.current++;
       const particles = particlesRef.current;
       const pulses = pulsesRef.current;
-      const { w, h } = dimsRef.current;
       const mx = mouseRef.current.x;
       const my = mouseRef.current.y;
       const md = mouseRef.current.down;
@@ -155,12 +171,8 @@ export default function ParticleNetwork() {
         ctx.clearRect(0, 0, w, h);
       }
 
-      // Mode switch — random, never same as current
-      timerRef.current++;
-      if (timerRef.current > MODE_DURATION) {
-        timerRef.current = 0;
-        let newMode;
-        do { newMode = Math.floor(Math.random() * MODES); } while (newMode === modeRef.current);
+      if (modeRef.current !== mode) {
+        const newMode = mode;
         modeRef.current = newMode;
         transitionRef.current = 75;
 
@@ -699,10 +711,6 @@ export default function ParticleNetwork() {
 
         if (trans > 0) transitionRef.current--;
 
-        // Draw — modes that self-draw skip (none currently)
-        const selfDraw = modeRef.current === 19; // DNA draws its own rungs
-        if (modeRef.current === 19 && i % 3 !== 0) { /* rung drawing is handled in case above */ }
-
         const isScattered = (() => {
           const dx = mx - p.x, dy = my - p.y;
           return Math.sqrt(dx * dx + dy * dy) < 160;
@@ -750,27 +758,18 @@ export default function ParticleNetwork() {
         }
       }
 
-      animRef.current = requestAnimationFrame(animate);
+      if (!paused) animRef.current = requestAnimationFrame(animate);
     };
     animate();
 
     return () => {
       cancelAnimationFrame(animRef.current);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('mouseup', onUp);
+      observer.disconnect();
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
     };
-  }, [theme, lang, initParticles]);
+  }, [theme, lang, initParticles, mode, paused]);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      style={{
-        position: 'fixed', top: 0, left: 0,
-        width: '100%', height: '100%',
-        pointerEvents: 'none', zIndex: 0,
-      }}
-    />
-  );
+  return <canvas ref={canvasRef} aria-hidden="true" />;
 }

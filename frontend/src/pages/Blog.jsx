@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { articleApi } from '../api';
 import ScrollReveal from '../components/ScrollReveal';
-import { useLanguage } from '../context/LanguageContext';
+import { useLanguage } from '../context/useLanguage';
 
 export default function Blog() {
   const { lang } = useLanguage();
@@ -13,29 +13,32 @@ export default function Blog() {
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('');
 
+  const [draft, setDraft] = useState('');
   useEffect(() => {
-    setLoading(true);
+    let active = true;
     const req = search
       ? articleApi.search(search, page, 10)
       : articleApi.getList(page, 10, tag || undefined);
-    req.then(res => {
-      const data = res.data;
+    req.then(({data}) => {
+      if (!active) return;
       setArticles(prev => page === 0 ? data.content : [...prev, ...data.content]);
       setHasMore(!data.last);
-      setLoading(false);
-    });
+    }).catch(() => { if (active) setHasMore(false); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [page, search, tag]);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
+  const filter = (query, topic) => {
+    if (query === search && tag === topic && page === 0) return;
+    setLoading(true);
     setPage(0);
     setArticles([]);
-    setLoading(true);
-    articleApi.search(search, 0, 10).then(res => {
-      setArticles(res.data.content);
-      setHasMore(!res.data.last);
-      setLoading(false);
-    });
+    setTag(topic);
+    setSearch(query);
+  };
+  const handleSearch = e => {
+    e.preventDefault();
+    filter(draft.trim(), '');
   };
 
   return (
@@ -49,8 +52,8 @@ export default function Blog() {
       <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', margin: '2rem 0', flexWrap: 'wrap' }}>
         <form onSubmit={handleSearch} style={{ display: 'flex', gap: '0.5rem' }}>
           <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
             placeholder={lang === 'zh' ? '搜索文章...' : 'Search articles...'}
             style={{
               padding: '0.6rem 1rem', borderRadius: 20, border: '1px solid var(--border)',
@@ -63,7 +66,7 @@ export default function Blog() {
           }}>{lang === 'zh' ? '搜索' : 'Search'}</button>
         </form>
         {['', 'Java', 'React', 'Spring', 'DevOps'].map(t => (
-          <button key={t} onClick={() => { setTag(t); setPage(0); setArticles([]); }}
+          <button key={t} onClick={() => { setDraft(''); filter('', t); }}
             style={{
               padding: '0.5rem 1rem', borderRadius: 20,
               border: tag === t ? 'none' : '1px solid var(--border)',

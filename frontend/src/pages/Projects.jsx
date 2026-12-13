@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { projectApi } from '../api';
 import ScrollReveal from '../components/ScrollReveal';
-import { useLanguage } from '../context/LanguageContext';
+import { useLanguage } from '../context/useLanguage';
 
 export default function Projects() {
   const { lang } = useLanguage();

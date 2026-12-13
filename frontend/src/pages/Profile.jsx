@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { articleApi } from '../api';
-import { useAuth } from '../context/AuthContext';
-import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/useAuth';
+import { useLanguage } from '../context/useLanguage';
 import ScrollReveal from '../components/ScrollReveal';
 
 export default function Profile() {
@@ -17,18 +17,19 @@ export default function Profile() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!user) { navigate('/login'); return; }
-    loadArticles();
-  }, [user]);
-
-  const loadArticles = () => {
-    setLoading(true);
+  const loadArticles = useCallback(() => {
     articleApi.getMine(0, 50).then(res => {
       setArticles(res.data.content || []);
       setLoading(false);
     }).catch(() => setLoading(false));
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!user) { navigate('/login'); return; }
+    loadArticles();
+  }, [user, navigate, loadArticles]);
+
+
 
   const resetForm = () => {
     setForm({ title: '', summary: '', content: '', tags: '' });

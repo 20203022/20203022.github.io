@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { adminApi } from '../api';
-import { useAuth } from '../context/AuthContext';
-import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/useAuth';
+import { useLanguage } from '../context/useLanguage';
 import { useNavigate } from 'react-router-dom';
 
 export default function Admin() {
@@ -12,15 +12,9 @@ export default function Admin() {
   const [users, setUsers] = useState([]);
   const [articles, setArticles] = useState([]);
   const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!user || user.role !== 'ADMIN') { navigate('/'); return; }
-    loadTab();
-  }, [tab, user]);
-
-  const loadTab = () => {
-    setLoading(true);
+  const loadTab = useCallback(() => {
     const loader = tab === 'users' ? adminApi.getUsers()
       : tab === 'articles' ? adminApi.getArticles()
       : tab === 'projects' ? adminApi.getProjects()
@@ -32,11 +26,16 @@ export default function Admin() {
         if (tab === 'articles') setArticles(res.data.content || []);
         if (tab === 'projects') setProjects(res.data.content || []);
         setLoading(false);
-      });
-    } else {
-      setLoading(false);
+      }).catch(() => setLoading(false));
     }
-  };
+  }, [tab]);
+
+  useEffect(() => {
+    if (!user || user.role !== 'ADMIN') { navigate('/'); return; }
+    loadTab();
+  }, [user, navigate, loadTab]);
+
+
 
   const toggleUser = async (id) => { await adminApi.toggleUser(id); loadTab(); };
   const deleteUser = async (id) => { if (confirm(lang === 'zh' ? '确定删除此用户？' : 'Delete this user?')) { await adminApi.deleteUser(id); loadTab(); } };
@@ -62,7 +61,7 @@ export default function Admin() {
 
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
         {Object.entries(tabLabels).map(([key, label]) => (
-          <button key={key} onClick={() => setTab(key)} style={{
+          <button key={key} onClick={() => { if (key !== tab) {setLoading(true);setTab(key);} }} style={{
             padding: '0.5rem 1.2rem', borderRadius: 20, border: tab === key ? 'none' : '1px solid var(--border)',
             background: tab === key ? 'var(--accent)' : 'var(--card-bg)',
             color: tab === key ? '#fff' : 'var(--text)', cursor: 'pointer', textTransform: 'capitalize',

@@ -1,5 +1,5 @@
 import ScrollReveal from '../components/ScrollReveal';
-import { useLanguage } from '../context/LanguageContext';
+import { useLanguage } from '../context/useLanguage';
 
 const skills = [
   { name: 'Java', level: 90 },

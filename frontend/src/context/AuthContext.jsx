@@ -1,19 +1,15 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 
-const AuthContext = createContext(null);
+import { AuthContext } from './useAuth';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('user');
-    const token = localStorage.getItem('token');
-    if (stored && token) {
-      try { setUser(JSON.parse(stored)); } catch { localStorage.removeItem('user'); }
-    }
-    setLoading(false);
-  }, []);
+  const [user, setUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem('user');
+      return stored && localStorage.getItem('token') ? JSON.parse(stored) : null;
+    } catch { return null; }
+  });
+  const loading = false;
 
   const login = useCallback((token, username, role, userId) => {
     localStorage.setItem('token', token);
@@ -33,10 +29,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be inside AuthProvider');
-  return ctx;
 }

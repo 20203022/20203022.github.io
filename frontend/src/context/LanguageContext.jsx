@@ -1,17 +1,15 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { LanguageContext } from './useLanguage';
+import { useState, useCallback, useEffect } from 'react';
 import en from '../i18n/en.json';
 import zh from '../i18n/zh.json';
 
 const translations = { en, zh };
 
-const LanguageContext = createContext();
-
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
     const saved = localStorage.getItem('lang');
     if (saved && (saved === 'en' || saved === 'zh')) return saved;
-    const browserLang = navigator.language || navigator.languages?.[0] || 'en';
-    return browserLang.startsWith('zh') ? 'zh' : 'en';
+    return 'zh';
   });
 
   const setLang = useCallback((l) => {
@@ -42,10 +40,4 @@ export function LanguageProvider({ children }) {
       {children}
     </LanguageContext.Provider>
   );
-}
-
-export function useLanguage() {
-  const ctx = useContext(LanguageContext);
-  if (!ctx) throw new Error('useLanguage must be used within LanguageProvider');
-  return ctx;
 }

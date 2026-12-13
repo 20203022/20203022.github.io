@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { articleApi, commentApi, likeApi } from '../api';
-import { useAuth } from '../context/AuthContext';
-import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/useAuth';
+import { useLanguage } from '../context/useLanguage';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -17,17 +17,19 @@ export default function BlogDetail() {
   const [commentText, setCommentText] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const loadComments = useCallback(() => {
+    commentApi.getByTarget('ARTICLE', id, 0).then(res => setComments(res.data.content || []));
+  }, [id]);
+
   useEffect(() => {
     articleApi.getById(id).then(res => {
       setArticle(res.data);
       setLoading(false);
     });
     loadComments();
-  }, [id]);
+  }, [id, loadComments]);
 
-  const loadComments = () => {
-    commentApi.getByTarget('ARTICLE', id, 0).then(res => setComments(res.data.content || []));
-  };
+
 
   const handleLike = async () => {
     if (!user) return alert(lang === 'zh' ? '请登录后点赞' : 'Please login to like');
@@ -85,14 +87,14 @@ export default function BlogDetail() {
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
-            code({ node, inline, className, children, ...props }) {
+            code({ inline, className, children }) {
               const match = /language-(\w+)/.exec(className || '');
               return !inline && match ? (
-                <SyntaxHighlighter style={vscDarkPlus} language={match[1]} PreTag="div" {...props}>
+                <SyntaxHighlighter style={vscDarkPlus} language={match[1]} PreTag="div">
                   {String(children).replace(/\n$/, '')}
                 </SyntaxHighlighter>
               ) : (
-                <code className={className} {...props}>{children}</code>
+                <code className={className}>{children}</code>
               );
             },
           }}

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Typewriter from '../components/Typewriter';
 import ScrollReveal from '../components/ScrollReveal';
-import { useLanguage } from '../context/LanguageContext';
+import { useLanguage } from '../context/useLanguage';
 
 export default function Home() {
   const { lang } = useLanguage();

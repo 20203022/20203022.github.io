@@ -2,6 +2,15 @@
 
 线上地址为 [20203022.github.io](https://20203022.github.io/)。网站默认使用中文，访客可切换英文界面和明暗主题。文章正文为中文，收藏和偏好保存在当前浏览器。
 
+## 新增可玩项目
+
+- [方境 · 云岛](https://20203022.github.io/projects/loam/) 支持方块采集、搭建、风灯任务与无限建造。两个模式分别保存岛屿改动。
+- [零时信使](https://20203022.github.io/projects/veil/) 在雨夜街区重现三组信号，再选择归还密信或公开录音。
+- [白垩潮汐](https://20203022.github.io/projects/wildtide/) 采集资源、生火驯养、骑乘抵达北岸，或在自然观察模式中浏览火山岛。
+- [海峡航线](https://20203022.github.io/projects/airroute/) 在虚构海岛之间进行起降与进近练习。游戏采用简化飞行模型。
+
+这些作品是独立的单人 WebGL 2 样章。模型和纹理按项目加载，关卡纪录存放在当前设备。可查看 [游戏源码](frontend/src/trails/) 和 [素材来源及许可](frontend/public/trails/credits.txt)。
+
 ## 精选作品
 
 - [中国 · 山河有信](https://20203022.github.io/projects/china/) 以八段三维场景和原创配乐串联山河与城市。[制作说明](studio/china/)
@@ -9,7 +18,7 @@
 - [霓虹夜行](https://20203022.github.io/projects/neon/) 支持双圈竞速、雨夜自由驾驶和六站计时。跟车、漂移和路面增压带可以回充。
 - [深蓝档案](https://20203022.github.io/projects/blue/) 可在氧气耗尽前打捞三枚记录舱并返航，也可自由扫描遗迹。
 
-三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。在开始或暂停菜单里打开「模型鉴赏」，可以拖动旋转当前模型，用滚轮或双指缩放，再按相机图标导出无界面的 WebP 近景。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test challenges.test.mjs models.test.mjs worlds.test.mjs flight.test.mjs`。
+三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。在开始或暂停菜单里打开「模型鉴赏」，可以拖动旋转当前模型，用滚轮或双指缩放，再按相机图标导出无界面的 WebP 近景。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test trails.test.mjs challenges.test.mjs models.test.mjs worlds.test.mjs flight.test.mjs`。
 
 挑战分普通、高手两档，通关分数与自由探索进度独立保存在浏览器。高清资源按游戏加载。跑车、人物、鲸鱼的网格经 Meshopt 压缩，环境光来自同一个 HDR 文件。加载期间可以选择轻量模型。网络失败或超时后，游戏会使用程序生成的模型。详见[资产来源、许可与改动](frontend/public/worlds/models/credits.txt)。
 

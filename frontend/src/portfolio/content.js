@@ -1,10 +1,11 @@
 import { premieres } from '../showcase/works'
+import {adventures} from '../trails/catalog'
 import { features } from '../worlds/features'
 import noteIndex from './notes.json'
 export const profile='https://github.com/20203022'
 export const email='3317987382@qq.com'
 export const apiEnabled=import.meta.env.VITE_ENABLE_API==='true'
-export const projects=[...features,...premieres,
+export const projects=[...adventures,...features,...premieres,
  {id:'particles',title:['粒子画布','Particle canvas'],type:['创意编程','CREATIVE CODING'],tags:['Canvas 2D','JavaScript','React'],repo:profile+'/20203022.github.io/blob/source/frontend/src/components/ParticleNetwork.jsx',href:'/lab/particles/',
  summary:['在一块画布上切换 22 种运动模式，移动指针，看粒子如何聚成文字、旋臂与双螺旋。','Explore 22 motion studies on a single canvas, from particle lettering to spirals and a double helix.'],
  details:[

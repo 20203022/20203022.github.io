@@ -5,6 +5,7 @@ import { useLanguage } from '../context/useLanguage'
 import { projects } from '../portfolio/content'
 import './studio.css'
 
+const Adventure=lazy(()=>import('../trails/Adventure'))
 const World=lazy(()=>import('../worlds/World'))
 const Pilot=lazy(()=>import('./Pilot'))
 function Pelican({zh}){
@@ -75,7 +76,7 @@ export default function Studio({project}){
   <div className="premiere-title"><div><small className="eyeline">{p.type[n]}</small><h1>{p.title[n]}</h1></div>
    <div className="chips">{p.tags.map(t=><span key={t}>{n?({探索:'Explore',驾驶:'Driving',潜航:'Diving'}[t]||t):t}</span>)}</div></div>
   <div className={'feature-stage '+(wide?'expanded ':'')+p.id}>
-    {p.world?<Suspense fallback={<div className="flight-load">{zh?'正在生成世界…':'Generating world…'}</div>}><World project={p} wide={wide}/></Suspense>:p.id==='skymail'?<Suspense fallback={<div className="flight-load">SKYMAIL / {zh?'正在准备航线…':'Loading…'}</div>}><Pilot/></Suspense>:cinema?<Film zh={zh} china={p.id==='china'}/>:<Pelican zh={zh}/>}
+    {p.adventure?<Suspense fallback={<div className="flight-load">{zh?'正在准备场景…':'Preparing scene…'}</div>}><Adventure project={p} wide={wide}/></Suspense>:p.world?<Suspense fallback={<div className="flight-load">{zh?'正在生成世界…':'Generating world…'}</div>}><World project={p} wide={wide}/></Suspense>:p.id==='skymail'?<Suspense fallback={<div className="flight-load">SKYMAIL / {zh?'正在准备航线…':'Loading…'}</div>}><Pilot/></Suspense>:cinema?<Film zh={zh} china={p.id==='china'}/>:<Pelican zh={zh}/>}
     {!cinema&&<button type="button" className="wide" onClick={()=>expand(!wide)} aria-label={wide?(zh?'退出全屏':'Exit fullscreen'):(zh?'全屏':'Fullscreen')}>
       <svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" strokeWidth="2" fill="none"><path d={wide?'M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5':'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5'}/></svg>
     </button>}

@@ -1,0 +1,50 @@
+YANG FENG  /  INTERACTIVE WORLDS
+场景素材与改动说明 · Scene credits
+
+Four original browser game prototypes. The maps, voxel atlas, missions,
+puzzles, interaction systems, UI, flight model, instruments and gameplay
+logic were assembled for this site. No affiliation with third-party games.
+
+SKYROOT
+Procedural voxel terrain, textures, structures, sheep, windmill and sky.
+
+ZERO HOUR  /  CRETACEOUS TIDE  /  MERIDIAN AIR
+3D assets from Mint, released under CC0 1.0 Universal.
+The GLBs were compressed with Meshopt and optimized for WebGL with WebP
+maps and adjusted materials. Adaptations include the illuminated whale,
+animated pedestrians, dinosaurs, rider, aircraft and interactive scenery.
+
+https://mint.gg/free-3d-models/airport-control-tower
+https://mint.gg/free-3d-models/airport-terminal-building
+https://mint.gg/free-3d-models/blueberry-bush
+https://mint.gg/free-3d-models/brachiosaurus
+https://mint.gg/free-3d-models/cyberpunk-city-block
+https://mint.gg/free-3d-models/cyberpunk-city-building
+https://mint.gg/free-3d-models/cyberpunk-man-character
+https://mint.gg/free-3d-models/cyberpunk-woman-character
+https://mint.gg/free-3d-models/electric-taxi-car
+https://mint.gg/free-3d-models/fallen-tree-log
+https://mint.gg/free-3d-models/fern-bush
+https://mint.gg/free-3d-models/futuristic-skyscraper
+https://mint.gg/free-3d-models/hovering-sphere-drone-robot
+https://mint.gg/free-3d-models/humpback-whale
+https://mint.gg/free-3d-models/limestone-boulder
+https://mint.gg/free-3d-models/outdoor-vending-machine
+https://mint.gg/free-3d-models/palm-tree
+https://mint.gg/free-3d-models/pterodactyl-flying-reptile
+https://mint.gg/free-3d-models/sci-fi-cargo-crate
+https://mint.gg/free-3d-models/sci-fi-computer-terminal
+https://mint.gg/free-3d-models/single-engine-propeller-plane
+https://mint.gg/free-3d-models/street-food-kiosk
+https://mint.gg/free-3d-models/triceratops
+https://mint.gg/free-3d-models/unlit-campfire-log-pile
+https://mint.gg/free-3d-models/velociraptor
+
+Sky and terrain assets from Poly Haven, CC0 1.0 Universal.
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+https://polyhaven.com/a/aerial_grass_rock
+https://polyhaven.com/a/rocky_terrain_02
+https://polyhaven.com/a/brown_mud_leaves_01
+
+CC0 dedication
+https://creativecommons.org/publicdomain/zero/1.0/

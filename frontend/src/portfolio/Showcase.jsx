@@ -13,7 +13,7 @@ export function Heading({code, title, href, more}) {
     {href && <Link className="more" to={href}>{more}<Icon name="arrow" size={17}/></Link>}</div>
 }
 export function ProjectArt({id}){
-  if(['china','valley','neon','blue'].includes(id))return <div className={'work-art feature-cover world-art '+id}>
+  if(['loam','veil','wildtide','airroute','china','valley','neon','blue'].includes(id))return <div className={'work-art feature-cover world-art '+id}>
     <img alt="" src={'/worlds/'+id+'.webp'} loading="lazy"/>
     <span className="feature-go"><Icon name={id==='china'?'play':'arrow'} size={17}/></span>
   </div>
@@ -37,7 +37,7 @@ export function ProjectArt({id}){
 }
 export function ProjectGrid({featured=false}){
   const {lang}=useLanguage(),n=lang==='zh'?0:1
-  return <div className="works new-works">{projects.filter(p=>!featured||p.world||p.id==='china').map(p=><Link to={'/projects/'+p.id+'/'} key={p.id} className={'work card-'+p.id}>
+  return <div className="works new-works">{projects.filter(p=>!featured||p.adventure||p.world||p.id==='china').map(p=><Link to={'/projects/'+p.id+'/'} key={p.id} className={'work card-'+p.id+(p.adventure?' adventure-card':'')}>
     <ProjectArt id={p.id}/><div className="work-info">{p.hint&&<small className="eyeline">{p.type[n]}</small>}<div><h3>{p.title[n]}</h3><Icon name="external"/></div>
     <p>{p.summary[n]}</p><div className="chips">{p.tags.map(t=><span key={t}>{n?({探索:'Explore',驾驶:'Driving',潜航:'Diving'}[t]||t):t}</span>)}</div></div>
   </Link>)}</div>

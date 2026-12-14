@@ -42,6 +42,7 @@ export default function World({project,wide}){
   return ()=>{game?.dispose();engine.current=null}
  },[id])
  function send(task,value){
+  if(task==='inspect'&&!wide)canvas.current.scrollIntoView({block:'center',behavior:'instant'})
   if(task==='select'&&map){engine.current?.command('select',value);task='continue';value=undefined}
   if(['home','continue','reset','race','free'].includes(task)){
     if(!wide)canvas.current.scrollIntoView({behavior:'instant',block:'center'})
@@ -55,12 +56,25 @@ export default function World({project,wide}){
  return <div className={'world '+id}>
    <canvas tabIndex={-1} aria-label={project.title[n]} ref={canvas}/>
    {error?<div className="world-menu"><h2>WebGL 2</h2><p>{text('当前浏览器没有可用的三维渲染环境，请在启用了硬件加速的浏览器打开。','Open this world in a browser that supports WebGL 2 with hardware acceleration.')}</p></div>:!hud?<div className="world-loading">LOADING …</div>:<>
-    {!hud.running&&!map&&<div className="world-menu">
+    {hud.inspecting&&<>
+     <div className="model-top"><small>YF / MODEL STUDY</small><h3>{project.title[n]}</h3><span>{text('拖动旋转 · 滚轮或双指缩放','Drag to orbit · Scroll or pinch to zoom')}</span></div>
+     <div className="model-tools">
+      <button onClick={()=>send('rotate')} aria-label={text('旋转 90 度','Rotate 90 degrees')}>↻</button>
+      <button onClick={()=>send('out')} aria-label={text('缩小','Zoom out')}>−</button>
+      <button onClick={()=>send('in')} aria-label={text('放大','Zoom in')}>＋</button>
+      <button onClick={()=>send('raise')} aria-label={text('上移','Pan up')}>↑</button>
+      <button onClick={()=>send('lowerView')} aria-label={text('下移','Pan down')}>↓</button>
+      <button onClick={()=>send('resetView')}>{text('复位','Reset')}</button>
+      <button className="inspect-back" onClick={()=>send('exitView')}>{text('返回','Back')}</button>
+     </div>
+    </>}
+    {!hud.running&&!hud.inspecting&&!map&&<div className="world-menu">
       {hud.best>0&&<small>{text('最佳用时','Best time')} · {hud.best.toFixed(1)} s</small>}
       <small>{hud.completed?'06 / 06 · COMPLETE':project.en}</small>
       <h2>{hud.completed?text('探索完成','Journey complete'):started?text('已暂停','Paused'):project.title[n]}</h2>
       <p>{hud.trial&&hud.completed?text('本次 '+hud.raceTime.toFixed(1)+' 秒 · 最佳 '+hud.best.toFixed(1)+' 秒',hud.raceTime.toFixed(1)+' s · Best '+hud.best.toFixed(1)+' s'):hud.completed?text('六处坐标已全部记录。继续自由探索，或重置进度再来一次。','All six sites are logged. Keep exploring or reset your journey.'):project.summary[n]}</p>
       <div><button className="world-play" onClick={()=>send(hud.trial&&hud.completed?'free':'continue')}>{started||hud.found.length?text('继续探索','Resume'):text('进入世界','Enter world')}<Icon name="arrow" size={18}/></button>
+       <button className="inspect-open" onClick={()=>send('inspect')}>{text('模型鉴赏','Inspect model')}</button>
        <button onClick={toggleMap}>{text('地图','Map')} · {hud.found.length}/6</button>
        {id==='neon'&&<button onClick={()=>send('race')}>{text(hud.trial?'重新计时':'计时挑战',hud.trial?'Restart trial':'Time trial')}</button>}
        {hud.trial?<button onClick={()=>send('free')}>{text('自由驾驶','Free drive')}</button>:started&&<button onClick={()=>send('home')}>{text('返回起点','Respawn')}</button>}

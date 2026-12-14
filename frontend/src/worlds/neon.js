@@ -1,56 +1,10 @@
+import {boulevard,commuter} from './models/scenery'
+import {coupe} from './models/coupe'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
-import {part,group,batch,glow,weather,atmosphere,PI,exp,random,sin,cos,abs,floor,clamp,damp,smoothTurn} from './craft'
+import {batch,glow,weather,atmosphere,PI,exp,random,sin,cos,abs,floor,clamp,damp,smoothTurn} from './craft'
 
 const cyan='#28f6ff',pink='#ff328b',orange='#ffae38'
-function buildCar(scene,map){
- const g=group(scene),paint='#ef4227',trim='#111523'
- const box=(c,x,y,z,w,h,d,lit=false)=>part(g,'box',c,x,y,z,w,h,d,lit)
- const wheels=[]
- box(trim,0,.29,0,2.2,.24,4.4)
- box(paint,0,.52,.04,2.23,.43,4.43)
- box(paint,0,.77,.62,2.14,.2,3.08)
- box(trim,0,.834,0,1.85,.18,3.92)
- box(trim,0,1,.22,1.7,.6,1.89)
- box('#253552',0,1,-.97,1.65,.096,1.38).rotation.x=-.51
- box(paint,0,1.33,.24,1.72,.11,1.82)
- box('#192541',0,1.091,1.42,1.77,.09,1.26).rotation.x=.39
- box(trim,0,.698,2.264,2.12,.29,.07)
- box('#ff241a',0,.742,2.312,1.98,.08,.036,true)
- box(trim,0,1.08,2.04,2.4,.086,.4)
- box('#eee4db',0,.413,2.28,.54,.182,.045,true)
- for(let i=0;i<5;i++)box(trim,.089*(i-2),.416,2.31,.051,.109,.01)
- for(const d of [-1,1]){
-   for(const front of [-1,1]){
-     const wheel=part(g,'column',trim,1.04*d,.39,front*1.45,.421,.28,.421)
-     wheel.rotation.z=PI/2;wheels.push(wheel)
-     const hub=part(g,'column','#56647b',1.19*d,.39,front*1.45,.28,.034,.28)
-     hub.rotation.z=PI/2
-     for(let j=0;j<5;j++)part(hub,'box',trim,0,-d*.53,0,.177,.08,1.73).rotation.y=j*PI/5
-     const color=front===1?'#ff271c':cyan
-     box(color,.815*d,.69,2.29*front,.44,.14,.1,true)
-     glow(g,map,color,.797*d,.734,2.42*front,2.3,1,.93)
-   }
-   box(paint,d*.956,.811,1.38,.327,.296,1.6)
-   box(trim,d*.74,.928,2.04,.077,.336,.21)
-   box(paint,d*1.12,.97,-.6,.31,.127,.24)
-   box(trim,d*1.18,1.07,2.08,.055,.209,.5)
-   box(paint,d*.865,1,1.3,.095,.72,.115).rotation.x=.48
-   box(trim,.796*d,.27,2.24,.37,.115,.18)
-   box('#0b101b',.96*d,.24,1.5,.49,.5,.89)
-   box('#364465',.71*d,.51,2.285,.6,.08,.04)
-   for(let n=0;n<6;n++)box('#1b293a',0,.974-n*.012,1.72+n*.042,1.54,.023,.034)
-   for(let n=0;n<5;n++)box('#090c14',d*(.3+n*.113),.309,2.28,.043,.27,.15)
-   glow(g,map,'#ff6c24',.8*d,.29,2.4,1.2,.65,.47)
- }
- const lights=glow(g,map,'#16bafd',0,.09,1.83,5,.8,.52)
- return (s,input,delta)=>{
-  g.position.set(s.x,0,s.z)
-  g.rotation.set(.012*sin(s.pace*.25),-s.face,-s.steer*.055,'YXZ')
-  wheels.forEach(p=>p.rotation.x+=s.pace*delta*2)
-  lights.material.opacity=input.boost?.96:.4
- }
-}
 function billboard(scene,x,y,z,angle,text,c){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=152
  const ctx=canvas.getContext('2d')
@@ -130,16 +84,14 @@ export function neon(scene,map){
   }
  }
  finish()
- const car=buildCar(scene,map)
+ boulevard(scene)
+ const car=coupe(scene,map),sedan=commuter()
  // Long light trails from passing traffic on the cross streets.
  const traffic=Array.from({length:13},(_,i)=>{
-   const g=group(scene)
-   part(g,'box','#253653',0,.48,0,3.9,.82,1.9)
-   part(g,'box','#101d33',-.15,1,0,2,.54,1.73)
+   const g=sedan.clone()
+   scene.add(g)
    for(const side of [-1,1]){
-    part(g,'box','#fff4bd',2,.61,side*.6,.1,.17,.47,true)
     glow(g,map,'#6bdfff',2.1,.64,side*.6,3.2,1.1,.87)
-    part(g,'box','#ff3359',-2,.66,side*.55,.08,.13,.56,true)
     glow(g,map,'#ff276d',-2.1,.67,side*.61,3.7,1.2,.9)
    }
    g.rotation.y=i%2?PI:0
@@ -158,7 +110,8 @@ export function neon(scene,map){
    traffic.forEach((g,j)=>{
      const dir=j%2===1?-1:1
      g.position.set(dir*((t*(8+j%6)+j*81.82)%440-220),0,(j%7-3)*64+dir*3.65)
-     g.visible=Math.hypot(g.position.x-s.x,g.position.z-s.z)>5
+     const range=Math.hypot(g.position.x-s.x,g.position.z-s.z)
+     g.visible=range>5&&range<147
    })
    const x=clamp(s.x+sin(s.heading)*s.pace*dt,-202,202),z=clamp(s.z-cos(s.heading)*s.pace*dt,-202,202)
    if(abs(distanceToRoad(x))>8.69&&abs(distanceToRoad(z))>8.69){
@@ -169,7 +122,7 @@ export function neon(scene,map){
    if(!i.look)i.yaw+=smoothTurn(i.yaw,s.heading)*(1-exp(-dt*4.1))
    car(s,i,dt);rain(dt,s.x,0,s.z)
    ambient.position.set(s.x,4,s.z)
-   const d=cam.aspect<1?10:7.6
+   const d=cam.aspect<1?10:7.13
    cam.position.set(s.x-d*sin(i.yaw),3.2+i.pitch*4,s.z+d*cos(i.yaw))
    cam.lookAt(s.x+sin(i.yaw)*5,1.2,s.z-cos(i.yaw)*5)
    for(const child of scene.children)if(child.isSprite)child.material.opacity=.39+.21*sin(t*3+child.position.x)

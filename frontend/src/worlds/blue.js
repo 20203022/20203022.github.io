@@ -1,81 +1,9 @@
+import {nautilus} from './models/nautilus'
+import {seaGarden} from './models/scenery'
+import {ecosystem} from './models/life'
 import * as T from 'three'
-import {part,group,glow,terrain,weather,batch,random,sin,cos,PI,TAU,min,max,abs,clamp,damp,smoothTurn} from './craft'
+import {part,group,glow,terrain,weather,batch,random,sin,cos,PI,TAU,min,abs,clamp,damp,smoothTurn} from './craft'
 const bottom=(x,z)=>-24+5*sin(x*.051)+3.2*cos(z*.069)+1.2*sin(z*.13+x*.14)
-function creature(scene,whale,material){
- const g=group(scene)
- const rings=whale?[[.17,-5],[1.2,-4],[1.51,-2],[1.45,0],[1.1,2],[.56,4.5],[.22,6.5],[.25,7.5]]:[[.01,-1],[.42,-.56],[.49,0],[.27,.48],[.12,.8],[.01,.96]]
- const geo=new T.BufferGeometry(),points=[],colors=[],order=[]
- for(let i=0;i<rings.length;i++){
-  const [size,z]=rings[i]
-  for(let j=0;j<16;j++){
-   const a=TAU*j/16
-   points.push(size*cos(a)*(whale?1.18:.51),size*sin(a),z)
-   const c=sin(a)<-.3?'#d1f4ef':whale?'#24567c':material
-   colors.push(...new T.Color(c).toArray())
-   const p=i*16+j,q=i*16+(j+1)%16
-   if(i)order.push(p-16,q,p,q-16,q,p-16)
-  }
- }
- geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- geo.setIndex(order);geo.computeVertexNormals()
- const body=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}))
- g.add(body)
- for(const sign of [-1,1]){
-  const wing=part(g,'ball',whale?'#174466':material,(whale?2:.26)*sign,whale?-.97:-.09,whale?.5:.15,whale?2.57:.25,whale?.19:.064,whale?.66:.13)
-  wing.rotation.y=-.65*sign;wing.rotation.z=-.19*sign
-  const fin=part(g,'ball',whale?'#377399':material,whale?1.25*sign:0,whale?0:.22*sign,whale?7.59:1,whale?1.65:.04,whale?.119:.3,whale?.51:.13)
-  if(whale)fin.rotation.y=-.38*sign
-  else fin.rotation.x=sign*.48
-  part(g,'ball','#051b36',sign*(whale?1.55:.209),0,whale?-3:-.52,whale?.1:.065,whale?.094:.065,whale?.13:.08)
- }
- if(whale){
-  part(g,'cone','#37637d',0,1.08,2.01,.44,1.35,.48).rotation.x=.48
-  for(let i=0;i<10;i++)part(g,'ball','#96d0d5',0,-1.274,-2+i*.23,1.01,.066,.041)
- }
- const original=points.slice()
- return {g,swim(t){
-  const v=geo.attributes.position
-  for(let i=0;i<v.count;i++){
-   const z=original[3*i+2]
-   if(whale)v.setY(i,original[3*i+1]+max(0,z)*sin(t*1.1-z*.26)*.139)
-   else v.setX(i,original[3*i]+z*z*sin(t*6-z*2)*.16)
-  }
-  for(const j of [2,5]){
-   const f=g.children[j]
-   if(whale)f.position.y=7.5*sin(t*1.1-1.95)*.139
-   else f.position.x=sin(t*6-2)*.16
-  }
-  v.needsUpdate=true
- }}
-}
-function submarine(scene,map){
- const g=group(scene)
- part(g,'ball','#e99d18',0,0,0,1.23,.91,2.07)
- part(g,'ball','#153749',0,.25,-.77,1.16,.96,1.34)
- part(g,'ball','#65d6ee',0,.31,-.87,1.13,.932,1.31)
- part(g,'column','#132d43',0,1.17,-.21,.11,.84,.11)
- part(g,'ball','#fff8b8',0,1.64,-.21,.114,.13,.12,true)
- const fans=[]
- for(const i of [-1,1]){
-  part(g,'box','#ffc857',i*1.18,-.12,.06,1.82,.22,1.1)
-  const pod=group(g,1.66*i,0,.3)
-  part(pod,'column','#163347',0,0,0,.48,1.9,.48).rotation.x=PI/2
-  part(pod,'column','#f9cb40',0,0,0,.49,1.25,.49).rotation.x=PI/2
-  part(pod,'ring','#61fcff',0,0,1,.44,.44,.71,true)
-  fans.push(part(pod,'box','#a7d7d4',0,0,.99,.69,.085,.038))
-  glow(g,map,'#5cf9ff',1.66*i,0,1.4,2,1.6,.84)
- }
- part(g,'ring','#162f45',0,0,1.88,.55,.55,2)
- part(g,'column','#273f5a',0,0,1.95,.41,.22,.41).rotation.x=PI/2
- for(let i=0;i<8;i++)part(g,'ball','#c5d7d9',.32*sin(i*PI/4),.32*cos(i*PI/4),2.072,.029,.029,.031)
- part(g,'box','#72ffff',0,0,2.088,.37,.04,.04,true)
- part(g,'box','#e9b63f',0,.57,1.43,.15,.95,.69).rotation.x=.24
- return (s,t)=>{
-  g.position.set(s.x,s.y+.1*sin(t*2),s.z)
-  g.rotation.set(s.dy*.019,-s.face,s.lean,'YXZ')
-  fans.forEach(p=>p.rotation.z=t*19)
- }
-}
 export function blue(scene,map){
  scene.fog=new T.FogExp2('#005377',.022)
  scene.background=new T.Color('#005377')
@@ -111,6 +39,7 @@ export function blue(scene,map){
    `)
  }
  terrain(scene,620,210,bottom,(x,z)=>new T.Color('#7dcac4').multiplyScalar(.58+.21*sin(x*.65+z)+r()*.25),sand)
+ const roots=[]
  for(let i=0;i<1300;i++){
   const x=r()*320-160,z=r()*320-160,y=bottom(x,z)
   const size=r()**3*7+.45
@@ -120,39 +49,43 @@ export function blue(scene,map){
   if(i%2===0){
    for(let j=0;j<5;j++){
     const a=j*2.4
-    add('column',c,x+cos(a)*.55,y+size*.6,z+sin(a)*.55,.16,1.1+r()*1.9,.16,0,cos(a)*.46,sin(a)*.4)
-    add('crown',c,x+cos(a)*1.09,y+size*.6+1.12,z+sin(a)*1.09,.55,.47,.65,a)
+    const length=1.1+r()*1.9
+    add('taper',c,x+cos(a)*.55,y+size*.6,z+sin(a)*.55,.154,length,.154,0,-cos(a)*.46,sin(a)*.4)
+    for(const j of [-1,1]){
+      const side=a+j*.9
+      add('taper',c,x+cos(a)*.85+cos(side)*.24,y+size*.6+.65,z+sin(a)*.85+sin(side)*.24,.11,.92,.11,0,-cos(side)*.76,sin(side)*.76)
+    }
+    add('crown',c,x+cos(a)*.97,y+size*.6+.73,z+sin(a)*.97,.48,.135,.52,a)
    }
-  }else for(let j=0;j<6;j++)add('taper','#188e79',x+cos(j),y+.8,z+sin(j),.19,2+4*r(),.21,j,sin(j)*.33)
+  }else for(let j=0;j<6;j++)roots.push([x+cos(j),y+.49*size,z+sin(j),1.2+3.8*r()])
  }
  for(const [x,z]of [[-12,-22],[19,38],[-66,-72],[67,-50],[118,65],[-61,87]]){
   const y=bottom(x,z)
   for(let j=0;j<9;j++){
    const a=j*TAU/9,h=6+r()*10
    add('column','#557c7c',x+cos(a)*9,y+h*.5,z+sin(a)*9,1,h,1,0,j*.022)
+   const px=x+cos(a)*9,pz=z+sin(a)*9
+   for(const d of [.09,.22,.85,.91]){
+    add('column','#274f58',px,y+h*d,pz,1.116,.24,1.116)
+    add('column','#48eddf',px,y+h*d+.15,pz,1.061,.036,1.061,0,0,0,true)
+   }
+   for(let k=0;k<10;k++){
+     const angle=k*TAU/10
+     add('column','#5e8991',px+.96*cos(angle),y+h*.46,pz+.96*sin(angle),.13,h*.79,.13)
+   }
+   add('box','#466d78',px,y+1,pz,3.12,1.2,3.12,a)
+   add('box','#527280',px,y+h+.54,pz,2.76,.36,2.76,a)
    add('column','#73a8a0',x+cos(a)*9,y+h,z+sin(a)*9,1.43,.92,1.43)
   }
-  add('ring','#47e3eb',x,y+10,z,8,8,8,0,0,.31)
+  add('ring','#23879b',x,y+10,z,8,8,14,0,0,.31)
+  for(let i=0;i<24;i++){
+    const a=i*TAU/24
+    add('box','#6deae2',x+8*sin(a),y+10+7.61*cos(a),z+2.44*cos(a),.157,.633,.755,0,-a,.31,true)
+  }
  }
  finish()
- const whale=creature(scene,true),fish=[]
- for(let j=0;j<44;j++){
-  const f=creature(scene,false,j%2?'#ffb52b':'#64f0ed')
-  f.g.scale.setScalar(.34+.42*r());fish.push(f)
- }
- whale.g.scale.setScalar(1.53)
- const jellies=Array.from({length:12},(_,i)=>{
-   const g=group(scene,29*sin(i*5),-7,-19+18*cos(i*5))
-   const bell=part(g,'ball','#ef88fd',0,0,0,.91,.58,.91,true)
-   bell.material.transparent=true;bell.material.opacity=.64
-   glow(g,map,'#bf75ff',0,0,0,4,3,.5)
-   for(let j=0;j<7;j++){
-    const a=TAU*j/7
-    part(g,'taper','#fa96e8',sin(a)*.54,-1.17,cos(a)*.54,.043,1.93+sin(j)*.61,.034,0,.1*sin(a),.16*cos(a),true)
-   }
-   return g
- })
- const sub=submarine(scene,map),dots=weather(scene,820,'#c5ffff',47,28,.083,-1.4)
+ const animateLife=ecosystem(scene,map),sway=seaGarden(scene,roots)
+ const sub=nautilus(scene,map),dots=weather(scene,820,'#c5ffff',47,28,.083,-1.4)
  const s={x:0,z:8,y:-10,dy:0,pace:0,face:0,lean:0}
  const rays=[]
  for(let n=0;n<14;n++){
@@ -172,23 +105,11 @@ export function blue(scene,map){
    s.y=clamp(s.y+dt*s.dy,bottom(s.x,s.z)+3.2,4.6)
    sub(s,t);tick.value=t;water.material.uniforms.t.value=t
    dots(dt,s.x,s.y-12,s.z)
-   jellies.forEach((g,i)=>{
-   g.position.y=-6+sin(t*.6+i)*1.7
-   g.scale.y=.94+.11*cos(t*2+i)
-  })
-  const u=t*.122
-   whale.g.position.set(25*sin(u-.4),-4.2+sin(t*.44),-14-7*cos(u))
-   whale.g.rotation.y=-PI*.5-Math.atan2(14*sin(u),31*cos(u))
-   whale.swim(t)
-   fish.forEach((f,j)=>{
-    const a=t*.29+j*.093
-    f.g.position.set(16*sin(a)+sin(j*51)*4,-9+3.66*sin(t*.53+j*1.19),-10-12*cos(a)+cos(j*23)*4)
-    f.g.rotation.y=-PI*.5-a;f.swim(t+j)
-   })
+   animateLife(t);sway(t)
    rays.forEach((o,j)=>o.position.set(s.x+((j*19.05+t*.5)%68)-34,0,s.z-16-j%5*9))
    const v=(t*.34)%1
    sonar.position.set(s.x,s.y,s.z)
-   sonar.scale.setScalar(2+36*v);sonar.material.opacity=.7*(1-v)**2
+   sonar.scale.setScalar(3.78+36*v);sonar.material.opacity=.56*(1-v)**2*min(v*12,1)
    const distance=cam.aspect<1?12:8
    cam.position.set(s.x-distance*sin(i.yaw),min(6.7,s.y+1.75+i.pitch*6),s.z+distance*cos(i.yaw))
    cam.lookAt(s.x+sin(i.yaw)*6,s.y+1.4,s.z-cos(i.yaw)*6)

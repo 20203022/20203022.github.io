@@ -1,3 +1,5 @@
+import {inspectModel} from './models/inspect'
+import {reflections} from './models/tools'
 import {soundscape} from './sound'
 import * as T from 'three'
 import {group,part,glow,flareTexture,dropScene,cos,sin,PI,clamp,random} from './craft'
@@ -12,12 +14,14 @@ export function startWorld(canvas,id,report){
  if(!ctx)throw Error('WebGL 2 unavailable')
  const renderer=new T.WebGLRenderer({canvas,context:ctx,antialias:true})
  const scene=new T.Scene()
+ scene.userData.studio=reflections(id)
+ let inspection=null
  const camera=new T.PerspectiveCamera(60,1,.085,960)
  const sprite=flareTexture()
  const stage={valley,neon,blue}[id](scene,sprite)
  const {s}=stage,initial={...s}
  const skies=id==='valley',diving=id==='blue',driving=id==='neon'
- if(skies){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap}
+ renderer.shadowMap.enabled=skies;renderer.shadowMap.type=T.PCFShadowMap
  const rand=random(989)
  const controls={yaw:0,pitch:0,x:0,z:0,action:false,jump:false,lower:false,boost:false,look:false}
  const targets=world.stops.map(([x,z,,,depth])=>{
@@ -56,7 +60,7 @@ export function startWorld(canvas,id,report){
  function emit(){
    const goal=world.stops[selected]
    const direction=goal?Math.atan2(goal[0]-s.x,s.z-goal[1])-controls.yaw:0
-   report({running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
+   report({inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
     x:s.x,y:s.y,z:s.z,yaw:controls.yaw,pace:Math.round(Math.abs(s.pace)*3.6),
     progress:progress.amount,notice:message?.end>t?message.text:'',index:message?.i})
  }
@@ -87,6 +91,7 @@ export function startWorld(canvas,id,report){
    refresh=true;emit()
  }
  function down(e){
+   if(inspection&&e.code==='Escape'){command('exitView');return}
    if(!running||e.ctrlKey||e.metaKey||e.altKey)return
    if(e.code==='Escape'||e.code==='KeyP'){pause();return}
    if(e.target.closest('input,textarea,select,dialog'))return
@@ -120,9 +125,21 @@ export function startWorld(canvas,id,report){
     }catch{ /* Devices without Web Audio can still play the whole course. */ }
     return
   }
+  if(what==='inspect'){
+    pause()
+    renderer.shadowMap.enabled=true
+    inspection=inspectModel(scene,canvas,id,sprite,()=>{refresh=true})
+    refresh=true;emit();return
+  }
+  if(inspection&&what!=='photo'){
+    if(what==='exitView'){inspection.dispose();inspection=null;renderer.shadowMap.enabled=skies}
+    else inspection.adjust(what)
+    refresh=true;emit();return
+  }
   if(what==='photo'){
     targets.forEach(({base})=>base.visible=false)
-    renderer.render(scene,camera)
+    if(inspection){inspection.draw();renderer.render(inspection.set,inspection.camera)}
+    else renderer.render(scene,camera)
     canvas.toBlob(blob=>{
       if(!blob)return
       const a=document.createElement('a');a.href=URL.createObjectURL(blob)
@@ -182,7 +199,13 @@ export function startWorld(canvas,id,report){
    const real=Math.max(0,(now-last)/1000)
    last=now
    if(running&&document.querySelector('dialog[open]'))pause()
-   if(running||refresh){
+   if(inspection){
+     if(refresh){
+       inspection.draw()
+       renderer.render(inspection.set,inspection.camera)
+       refresh=false
+     }
+   }else if(running||refresh){
     let dt=running?Math.min(real,.06):0
     if(running){
      frames++;elapsed+=real
@@ -206,6 +229,6 @@ export function startWorld(canvas,id,report){
  return {command,dispose(){
    cancelAnimationFrame(frame);observe.disconnect();view.disconnect()
    listeners.forEach(([el,event,fn])=>el.removeEventListener(event,fn))
-   audio?.close();stage.dispose?.();dropScene(scene);sprite.dispose();renderer.dispose()
+   audio?.close();inspection?.dispose();scene.userData.studio.dispose();stage.dispose?.();dropScene(scene);sprite.dispose();renderer.dispose()
  }}
 }

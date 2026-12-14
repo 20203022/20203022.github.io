@@ -27,7 +27,7 @@ export function part(parent,type,color,x,y,z,w,h,d,lit=false){
  const o=new T.Mesh(geometry(type),lit?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.68}))
  o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=!lit;o.receiveShadow=true;parent.add(o);return o
 }
-export function batch(scene){
+export function batch(scene,custom={}){
  const groups=new Map()
  function add(type,color,x,y,z,w,h,d,yaw=0,roll=0,pitch=0,lit=false){
   const key=type+(lit?'Light':'')
@@ -39,7 +39,10 @@ export function batch(scene){
   for(const [key,rows]of groups){
    const lit=key.endsWith('Light'),kind=key.replace('Light','')
    const mat=lit?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:.91})
-   const mesh=new T.InstancedMesh(geometry(kind),mat,rows.length)
+   const shape=custom[kind]?custom[kind]():geometry(kind)
+   if(shape.hasAttribute('color'))mat.vertexColors=true
+   if(custom[kind])mat.side=T.DoubleSide
+   const mesh=new T.InstancedMesh(shape,mat,rows.length)
    rows.forEach(([x,y,z,w,h,d,yaw,roll,pitch,c],i)=>{
     dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(pitch,yaw,roll,'YXZ');dummy.updateMatrix()
     mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,tint.set(c))

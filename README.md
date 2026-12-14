@@ -9,7 +9,7 @@
 - [霓虹夜行](https://20203022.github.io/projects/neon/) 支持雨夜自由驾驶和六站计时挑战。
 - [深蓝档案](https://20203022.github.io/projects/blue/) 通过三维导航和定深停留扫描遗迹。
 
-三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test worlds.test.mjs flight.test.mjs`。
+三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。在开始或暂停菜单里打开「模型鉴赏」，可以拖动旋转当前模型，用滚轮或双指缩放，再按相机图标导出无界面的 WebP 近景。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test models.test.mjs worlds.test.mjs flight.test.mjs`。
 
 - [鹈鹕骑行测试](https://20203022.github.io/projects/pelican/) 支持踏频拖动、变速和独立 SVG 下载。
 - [云际邮航](https://20203022.github.io/projects/skymail/) 是一款可使用键盘和触控操作的三维飞行游戏。

@@ -1,70 +1,12 @@
+import {blossom} from './models/scenery'
+import {traveler} from './models/traveler'
 import * as T from 'three'
-import {group,part,batch,terrain,atmosphere,shadowDisc,weather,PI,floor,cos,sin,exp,max,min,abs,hypot,damp,clamp,random,smoothTurn} from './craft'
+import {part,batch,terrain,atmosphere,shadowDisc,weather,PI,floor,cos,sin,exp,max,min,abs,hypot,damp,clamp,random,smoothTurn} from './craft'
 
 function land(x,z){
  const cliff=clamp((hypot(x,z)-188)/108,0,1)
  const hills=6.4*sin(x*.041)*cos(z*.027)+3*sin(z*.062+x*.022)+1.2*sin(.108*x-.047*z)
  return hills+cliff*(42+19*cos(x*.09)+13*sin(z*.09)) + 8*exp(-((x-53)**2+(z+42)**2)/630)
-}
-function player(scene){
- const g=group(scene),ink='#222231',red='#c53422',gold='#eeba58'
- const legs=[],arms=[],tails=[]
- for(const i of [-1,1]){
-  const thigh=group(g,i*.135,.86,0);legs.push(thigh)
-  part(thigh,'taper',ink,0,-.26,0,.115,.51,.13).rotation.z=PI
-  part(thigh,'column','#312739',0,-.62,0,.085,.4,.1)
-  part(thigh,'box','#2a2027',0,-.81,-.052,.18,.14,.35)
-  const arm=group(g,i*.26,1.43,0);arms.push(arm)
-  part(arm,'taper',red,0,-.295,0,.169,.58,.16)
-  part(arm,'ball',ink,0,-.64,0,.076,.125,.076)
-  part(arm,'column',gold,0,-.51,0,.151,.035,.148)
-  const tail=group(g,.08*i,1.51,.2);tails.push(tail)
-  part(tail,'box',i===1?red:'#92202b',0,0,.59,.158,.023,1.2)
-  part(tail,'box',gold,0,0,1.13,.17,.028,.04)
- }
- for(let j=0;j<9;j++){
-   const angle=j*2*PI/9
-   part(g,'box','#f2ae43',.392*sin(angle),.565,.315*cos(angle),.084,.04,.024).rotation.y=angle
- }
- part(g,'taper','#8e1b22',0,.88,0,.415,.84,.335)
- part(g,'taper',red,0,1.29,0,.306,.59,.236).rotation.z=PI
- part(g,'column',ink,0,1.1,0,.292,.134,.22)
- part(g,'column',gold,0,1.156,0,.299,.029,.234)
- part(g,'ball','#d09562',0,1.68,-.025,.17,.22,.18)
- part(g,'ball',ink,0,1.7,.061,.203,.258,.176)
- for(let i=-1;i<=1;i+=2){
-  part(g,'box',gold,i*.172,1.33,.17,.035,.43,.04).rotation.z=.39*i
-  part(g,'ball','#b72914',i*.279,1.42,0,.176,.135,.215)
- }
- part(g,'ball',ink,0,1.46,.193,.101,.28,.093)
- const hat=group(g,0,1.9,0)
- part(hat,'cone','#ce893c',0,0,0,.585,.32,.585)
- part(hat,'column','#f6c060',0,-.15,0,.595,.028,.595)
- part(hat,'ball',gold,0,.148,0,.066,.056,.066)
- part(g,'box','#fcd582',0,1.36,.223,.041,.32,.03).rotation.z=.45
- const kite=group(g,0,1.96,0)
- for(const i of [-1,1]){
-  const wing=group(kite)
-  wing.rotation.z=i*.12
-  part(wing,'box','#e1b65e',i*1.49,0,0,3,.049,.83).rotation.y=-i*.3
-  for(let j=0;j<7;j++){
-    const feather=part(wing,'ball',j%2?'#f4e4be':'#fff5cc',i*(j*.391+.54),-.044,.36+j*.16,.29,.067,1-j*.08)
-    feather.rotation.y=.35*i
-  }
-  part(kite,'box',gold,i*.52,-.24,0,.049,1.15,.048).rotation.z=-i*1.16
- }
- return (s,f,t,gliding)=>{
-   g.position.set(s.x,s.y+.025+.042*abs(sin(f)),s.z)
-   g.rotation.y=-s.face
-   kite.visible=gliding
-   const swing=min(1,s.pace/5)
-   for(let j=0;j<2;j++){
-     legs[j].rotation.x=gliding?-.62:sin(f+j*PI)*swing*.81
-     arms[j].rotation.x=-legs[j].rotation.x*.7
-     arms[j].rotation.z=(j===1?1:-1)*(gliding?1.58:.23)
-     tails[j].rotation.set(.96-swing*.73+.21*sin(t*6+j),.31*sin(t*4+j*2),0)
-   }
- }
 }
 function roof(add,x,y,z,r){
  for(let i=0;i<6;i++){
@@ -74,6 +16,27 @@ function roof(add,x,y,z,r){
  for(const dx of [-1,1])for(const dz of [-1,1]){
   add('box','#25313a',x+dx*r*.91,y+.09*r,z+dz*r*.91,r*.56,r*.091,r*.17,-dx*dz*PI/4,.33*dx)
   add('ball','#ff5728',x+dx*r*.87,y-r*.19,z+dz*r*.87,.28,.44,.28,0,0,0,true)
+ }
+ // Gold fascia, brackets, hip rafters, copper lantern caps and balcony rails.
+ for(const d of [-1,1]){
+  for(const k of [-1,1]){
+   const edge=.87*r
+   add('column','#a6611c',x+k*edge,y-r*.115,z+d*edge,.23,.115,.23)
+   add('column','#a6611c',x+k*edge,y-r*.269,z+d*edge,.19,.124,.19)
+   add('column','#bc2619',x+k*edge,y-r*.307,z+d*edge,.051,.44,.051)
+   add('box','#c88a41',x+k*r*.68,y+r*.19,z+d*r*.68,.12,.116,r*1.17,k*d*PI/4,0,d*.31)
+  }
+  for(let i=-6;i<=6;i++){
+   const q=r*i*.116
+   add('box','#691f16',x+q,y-3.35,z+d*r*.778,.092,1.085,.102)
+   add('box','#691f16',x+d*r*.778,y-3.35,z+q,.102,1.085,.092)
+   add('box','#ebae65',x+q,y-.37,z+d*r*.71,.192,.212,.63)
+   add('box','#ebae65',x+d*r*.71,y-.37,z+q,.63,.212,.192)
+  }
+  for(const [height,radius,color] of [[0,.984,'#d59e5a'],[-2.79,.778,'#8c3527'],[-3.9,.8,'#813323']]){
+   add('box',color,x,y+height,z+radius*r*d,2*radius*r,.112,.115)
+   add('box',color,x+radius*r*d,y+height,z,.115,.112,2*radius*r)
+  }
  }
  add('tile','#f0b761',x,y+.8,z,r*.87,.089,r*.87)
 }
@@ -140,7 +103,7 @@ export function valley(scene,map){
  Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:1,far:146})
  sun.shadow.normalBias=.055;sun.shadow.bias=-.00025
  scene.add(sun,target,new T.HemisphereLight(0xfff6dc,0x91a4ad,1.47))
- const {add,finish}=batch(scene),r=random(723)
+ const {add,finish}=batch(scene,{blossom}),r=random(723)
  const earth=new T.Color('#819635'),path=new T.Color('#d4ac63')
  terrain(scene,640,344,land,(x,z,y)=>{
    const tint=earth.clone().multiplyScalar(.73+.23*sin(.15*x+.42*z)+.34*r())
@@ -150,6 +113,17 @@ export function valley(scene,map){
  })
  const water=part(scene,'flat','#57acb7',0,-6.15,0,650,650,1)
  water.rotation.x=-PI/2;water.material.roughness=.21;water.castShadow=false
+ const current={value:0}
+ water.material.onBeforeCompile=program=>{
+  program.uniforms.clock=current
+  program.fragmentShader='uniform float clock;\n'+program.fragmentShader.replace('#include <color_fragment>', `
+    #include <color_fragment>
+    vec2 p=vViewPosition.xz;
+    float wave=.5+.22*sin(p.x*2.+p.y*4.+clock)+.28*sin(p.y*9.+clock*1.7+1.7*sin(p.x+p.y));
+    diffuseColor.rgb=mix(vec3(.032,.26,.265),vec3(.17,.53,.46),wave);
+    diffuseColor.rgb+=vec3(.85,.68,.45)*smoothstep(.938,.987,wave);
+  `)
+ }
  for(let i=0;i<100;i++){
    const a=i*2.4,l=215+r()*131
    const radius=23+r()*32,peak=47+r()*88
@@ -180,12 +154,28 @@ export function valley(scene,map){
    for(const d of [-1,1]){
     add('column','#ab2016',x+3.3*d,y+2,z,.31,8,.31)
     add('box','#474640',x+d*3.3,y,z,1,1.7,1)
-    add('ball','#ff4024',x+2.5*d,y+4.4,z,.39,.6,.39,0,0,0,true)
+    add('ball','#ff4f27',x+2.5*d,y+4.4,z,.39,.6,.39,0,0,0,true)
+    for(const j of [-1,1]){
+      add('column','#fcae33',x+2.5*d,y+4.4+j*.53,z,.271,.134,.271)
+      add('column','#c48746',x+3.3*d,y+3.31+j*.164,z,.417,.131,.417)
+      add('box','#c55526',x+d*4.36,y+6.94,z+j*.49,2.42,.207,.22,0,d*.32)
+    }
+    add('column','#e74917',x+2.5*d,y+3.56,z,.081,.485,.081)
+    add('box','#eaaa51',x+3.3*d,y+5.66,z,.91,.349,.884)
    }
    add('box','#931a11',x,y+5.25,z,9,.42,.42)
    add('box','#b12518',x,y+6.14,z,10.5,.73,.76)
    add('box','#33353a',x,y+6.65,z,11,.31,1.28)
    add('box','#2d3639',x,y+5.7,z,1.6,1.3,.87)
+   for(let j=-13;j<=13;j++){
+     const k=j/13
+     add('column','#344458',x+k*5.46,y+6.82+.5*k**6,z,.215,1.64,.215,0,0,PI*.5)
+     add('box','#d99c40',x+k*5.46,y+6.61+.5*k**6,z+.85,.38,.061,.03)
+   }
+   for(const side of [-1,1]){
+     add('box','#ebb260',x,y+5.7,z+.451*side,.598,.598,.031,0,PI*.25)
+     add('box','#792211',x,y+5.7,z+.486*side,.38,.38,.04,0,PI*.25)
+   }
  }
  // Blossoms, boulders and low clusters frame the approach.
  const details=random(623)
@@ -194,7 +184,11 @@ export function valley(scene,map){
    const x=3*sin(z*.083)+side*(2.44+details()**2*21),h=land(x,z)
    if(h<-5.85)continue
    if(i%6===0)add('stone','#767e5b',x,h+.02,z,.26,.16,.37,i)
-   else add('stone',i%5?'#fff5bd':'#ff773b',x,h+details()*.61,z,.082,.056,.092,i)
+   else {
+     const height=.16+details()*.38
+     add('blossom',i%5?'#fff5bd':'#ff773b',x,h+height,z,.114,.1,.114,i,.44*sin(i),.58*cos(i))
+     add('taper','#7d9837',x,h+height*.46,z,.014,height+.15,.014)
+   }
  }
  for(const [x,z] of [[-9,-6],[14,-18],[-20,-49],[8,-34]]){
    const h=land(x,z)
@@ -203,19 +197,25 @@ export function valley(scene,map){
     const a=2.4*k,px=x+sin(a)*3,pz=z+cos(a)*3,py=h+5.6+2.2*details()
     add('taper','#412831',x+1.5*sin(a),py-2.3,z+1.5*cos(a),.22,5.6,.25,a,0,.67)
     add('crown','#e57884',px,py,pz,2.2,1.45,2.4)
-    for(let n=0;n<58;n++){
+    for(let n=0;n<106;n++){
      const b=n*2.4,q=.78+details()*1.5
-     add('stone',n%3?'#ffa3a5':'#ffd2b6',px+sin(b)*q,py+2.3*details()-.9,pz+cos(b)*q,.57,.49,.69,n)
+     const sx=px+sin(b)*q,sy=py+2.44*details()-1,sz=pz+cos(b)*q
+     if(n%3===0)add('crown',n%2?'#f68594':'#ffb3a9',sx,sy,sz,.7,.49,.76,n)
+     for(let m=0;m<5;m++){
+       const a=m*1.257,radius=.18+.18*details()
+       add('blossom',m%3?'#ffb5ac':'#ffddd0',sx+.53*sin(a),sy+.48*cos(b+m),sz+.54*cos(a),radius,.257,radius,b,.9*sin(a),1.5*cos(b))
+     }
     }
    }
  }
  finish()
- const updateGrass=blades(scene),actor=player(scene),leaves=weather(scene,280,'#ffdbc4',38,14,.09,.85)
+ const updateGrass=blades(scene),actor=traveler(scene),leaves=weather(scene,280,'#ffdbc4',38,14,.09,.85)
  const shade=shadowDisc(scene,map,2.3,1.6)
  const s={x:0,y:land(0,12),z:12,face:0,pace:0,vy:0,f:0}
  let grounded=true
  return {s,sky,radius:210,ground:land,dispose:()=>sun.shadow.dispose(),
   update(dt,input,cam,t){
+   current.value=t
    const {x,z}=s
    const walking=min(1,hypot(input.x,input.z))
    const gliding=input.action&&!grounded&&s.vy<0
@@ -235,8 +235,8 @@ export function valley(scene,map){
    actor(s,s.f,t,gliding);updateGrass(s,t);leaves(dt,s.x,s.y-1,s.z)
    shade.position.set(s.x,level+.08,s.z)
    sun.position.set(s.x+42,s.y+63,s.z-34);target.position.set(s.x,s.y,s.z)
-   const d=cam.aspect<1?7.3:5.85,ca=cos(input.pitch),cx=s.x-d*sin(input.yaw)*ca,cz=s.z+d*cos(input.yaw)*ca
-   cam.position.set(cx,max(s.y+2.49+d*sin(input.pitch),land(cx,cz)+1.16),cz)
+   const d=cam.aspect<1?7.3:5.28,ca=cos(input.pitch),cx=s.x-d*sin(input.yaw)*ca,cz=s.z+d*cos(input.yaw)*ca
+   cam.position.set(cx,max(s.y+2.39+d*sin(input.pitch),land(cx,cz)+1.16),cz)
    cam.lookAt(s.x+sin(input.yaw)*3,s.y+1.96,s.z-cos(input.yaw)*3)
   }}
 }

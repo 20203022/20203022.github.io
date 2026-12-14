@@ -1,11 +1,12 @@
+import {trailPair,lowMist} from '../trails/elements.js'
 import {drive} from './drive.js'
 import {district,centralBlock} from './places.js'
-import {boulevard,commuter} from './models/scenery'
-import {grandTourer} from './models/premium'
-import {coupe} from './models/coupe'
+import {boulevard,commuter} from './models/scenery.js'
+import {grandTourer} from './models/premium.js'
+import {coupe} from './models/coupe.js'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
-import {batch,glow,weather,atmosphere,PI,exp,random,sin,cos,floor,smoothTurn} from './craft'
+import {batch,glow,weather,atmosphere,PI,exp,random,sin,cos,floor,smoothTurn} from './craft.js'
 
 const cyan='#28f6ff',pink='#ff328b',orange='#ffae38'
 function billboard(scene,x,y,z,angle,text,c){
@@ -106,6 +107,8 @@ export function neon(scene,map){
    return g
  })
  const ambient=new T.PointLight(0xf8b986,44,14);scene.add(ambient)
+ const vapour=lowMist(scene,map,[[-8,.14,9],[8,.22,-13],[-7,.07,-33],[6,.08,-33],[21,.26,-57],[57,.23,14],[113,.23,71]],'#baacef',7.9)
+ const jets=trailPair(scene,{length:17,width:.17,color:'#ff456d',water:true})
  const rain=weather(scene,1200,'#aaebff',35,19,.051,19)
  const s={x:0,z:27,y:0,face:0,steer:0,pace:0,heading:0}
  return {sky,s,radius:204,ground:()=>0,dispose:()=>street.dispose(),update(dt,i,cam,t){
@@ -118,6 +121,8 @@ export function neon(scene,map){
    })
    if(!i.look)i.yaw+=smoothTurn(i.yaw,s.heading)*(1-exp(-dt*4.1))
    car(s,i,dt);rain(dt,s.x,0,s.z)
+   vapour(t)
+   jets(s.x,.153,s.z,s.face,.88,2.19,t,Math.abs(s.pace)*.014*(i.action?1.9:i.boost?1.39:.52))
    ambient.position.set(s.x,4,s.z)
    const d=cam.aspect<1?10:7.13
    cam.position.set(s.x-d*sin(i.yaw),3.2+i.pitch*4,s.z+d*cos(i.yaw))

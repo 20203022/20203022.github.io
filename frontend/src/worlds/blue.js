@@ -1,9 +1,11 @@
+import {trailPair,oceanBubbles} from '../trails/elements.js'
+import {sonarDial} from '../trails/guide.js'
 import {reef} from './places.js'
-import {nautilus} from './models/nautilus'
-import {seaGarden} from './models/scenery'
-import {ecosystem} from './models/life'
+import {nautilus} from './models/nautilus.js'
+import {seaGarden} from './models/scenery.js'
+import {ecosystem} from './models/life.js'
 import * as T from 'three'
-import {part,group,glow,terrain,weather,batch,random,sin,cos,PI,TAU,min,abs,clamp,damp,smoothTurn} from './craft'
+import {part,group,glow,terrain,weather,batch,random,sin,cos,PI,TAU,min,abs,clamp,damp,smoothTurn} from './craft.js'
 const bottom=(x,z)=>-24+5*sin(x*.051)+3.2*cos(z*.069)+1.2*sin(z*.13+x*.14)
 export function blue(scene,map){
  scene.fog=new T.FogExp2('#005377',.022)
@@ -94,6 +96,9 @@ export function blue(scene,map){
   const light=glow(scene,map,'#71ecff',0,1,0,1+r()*2.7,41,.14)
   light.material.rotation=-.34;rays.push(light)
  }
+ const wake=trailPair(scene,{length:18,width:.26,color:'#54daff',water:true})
+ const oxygen=oceanBubbles(scene)
+ const lockRing=sonarDial(scene)
  const sonar=part(scene,'ring','#a7fff9',0,0,0,1,1,1,true)
  sonar.rotation.x=PI*.5;sonar.material.transparent=true
  return {sky,s,radius:148,ground:bottom,update(dt,i,cam,t){
@@ -107,9 +112,12 @@ export function blue(scene,map){
    s.y=clamp(s.y+dt*s.dy,bottom(s.x,s.z)+3.2,4.6)
    sub(s,t);tick.value=t;water.material.uniforms.t.value=t
    dots(dt,s.x,s.y-12,s.z)
-   animateLife(t);sway(t)
+   animateLife(t);sway(t);oxygen(s,t)
+   wake(s.x,s.y,s.z,s.face,1.79,1.4,t,Math.max(0,s.pace)*.02)
+
    rays.forEach((o,j)=>o.position.set(s.x+((j*19.05+t*.5)%68)-34,0,s.z-16-j%5*9))
    const v=(t*.34)%1
+   lockRing(s,t,i.recover)
    sonar.position.set(s.x,s.y,s.z)
    sonar.scale.setScalar(3.78+36*v);sonar.material.opacity=.56*(1-v)**2*min(v*12,1)
    const distance=cam.aspect<1?12:8

@@ -182,3 +182,31 @@ test('all seven landscape models decode with finite geometry and embedded maps',
     dropScene(scene)
   }
 })
+
+for(const id of ['valley','neon','blue']){
+  test(id + ' renders first, active and resumed scene updates with finite transforms',async t=>{
+    const {PerspectiveCamera}=await import('three')
+    const {newRun}=await import('./src/worlds/missions.js')
+    const scene=new Scene(),cam=new PerspectiveCamera(60,16/9,.085,960),map=new Texture()
+    scene.userData={studio:new Texture()}
+    globalThis.document={createElement:canvasStub}
+    t.after(()=>{delete globalThis.document})
+    const module=await import('./src/worlds/'+id+'.js')
+    const world=module[id](scene,map)
+    const controls={x:0,z:0,action:false,yaw:0,pitch:0,boost:false,jump:false,lower:false,look:false}
+    for(const dt of [0,.016,.035,0]){
+      world.update(dt,controls,cam,dt)
+      assert.ok(cam.position.toArray().every(Number.isFinite))
+      controls.z=1
+    }
+    if(id==='valley'){
+      controls.course=newRun('valley')
+      world.update(.035,controls,cam,1)
+      controls.course=null
+      world.update(.01,controls,cam,1.01)
+    }
+    checkMeshes(scene)
+    world.dispose?.()
+    dropScene(scene);map.dispose()
+  })
+}

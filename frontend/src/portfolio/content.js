@@ -11,9 +11,9 @@ export const projects=[...adventures,...features,...premieres,
  details:[
  ['从点到字','Drawing with dots','先在离屏画布上写字，再沿像素网格取样。每个可见的采样点都可以成为一颗粒子的目标位置。','Letters are drawn offscreen and sampled on a grid. Visible pixels become targets for individual particles.'],
  ['触摸与移动','Touch and motion','指针位置以画布左上角为原点计算。无论画布在屏幕的哪个位置，粒子都会跟随光标或手指移动。','Pointer coordinates are measured relative to the canvas so interaction follows your cursor or finger as the page moves.'],
- ['控制节奏','Controlling motion','通过左右按钮逐个体验不同模式，随时暂停查看某一帧。如果设备偏好减少动态效果，画布默认暂停。','Step through the modes, pause to study a frame, or start with motion paused using your device’s reduced-motion preference.']
+ ['控制节奏','Controlling motion','从列表直接选择一种运动，调整密度，或暂停导出当前画面。双螺旋模式可移动光标转动轨迹，按住可让两股粒子分开。','Select a mode, change its density or pause to export a still. In the helix study, move to rotate and hold to open up the strands.']
  ]},
- {id:'portfolio',title:['杨风 · 个人网站','Yang Feng · Portfolio'],type:['交互实验','INTERACTIVE'],tags:['React','Canvas','Vite'],repo:profile+'/20203022.github.io/tree/source',href:'/lab/',
+ {id:'portfolio',title:['杨风 · 个人网站','Yang Feng · Portfolio'],type:['交互实验','INTERACTIVE'],tags:['React','Canvas','Vite'],repo:profile+'/20203022.github.io/tree/source',href:'/',
  summary:['将我的项目、技术文章和粒子动画放在一起，用代码绘制一幅会随鼠标起伏的山景。','A home for my projects, writing and experiments, with a generative landscape that responds to movement.'],
  details:[
  ['用曲线画山','Drawing the landscape','通过多层正弦曲线和高斯曲线调整山脊的高度，把近景绘制成流动的等高线。场景提供手动暂停，离开画面时停止绘制。','Layered sine and Gaussian curves shape the ridges. The canvas pauses out of view and includes manual playback controls.'],

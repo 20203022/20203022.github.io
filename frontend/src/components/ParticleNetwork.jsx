@@ -1,3 +1,4 @@
+import {helix} from './helix'
 import { useRef, useEffect, useCallback } from 'react';
 import { useTheme } from '../context/useTheme';
 import { useLanguage } from '../context/useLanguage';
@@ -73,7 +74,7 @@ function buildCharTargets(char, count, w, h, cx, cy, cw, ch) {
   return targets;
 }
 
-export default function ParticleNetwork({ mode = 0, paused = false }) {
+export default function ParticleNetwork({ mode = 0, paused = false, density = 1 }) {
   const canvasRef = useRef(null);
   const particlesRef = useRef([]);
   const targetsRef = useRef([]);
@@ -90,7 +91,7 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
 
   const initParticles = useCallback((width, height) => {
     dimsRef.current = { w: width, h: height };
-    const count = Math.min(600, Math.max(250, Math.floor((width * height) / 2000)));
+    const count = Math.round(density * Math.min(600, Math.max(250, Math.floor((width * height) / 2000))));
     const hueBase = Math.random() * 360;
     particlesRef.current = Array.from({ length: count }, (_, i) => ({
       x: Math.random() * width,
@@ -112,20 +113,27 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
 
     const texts = SHAPES[lang] || SHAPES.en;
     targetsRef.current = buildTextTargets(texts[0], count, width, height);
-  }, [lang]);
+  }, [lang, density]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-    const isSameFrame = () => modeRef.current === mode &&
-      canvas.width === canvas.clientWidth && canvas.height === canvas.clientHeight &&
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const isSameFrame = () => canvas.dataset.density === String(density) && modeRef.current === mode &&
+      canvas.width === Math.round(canvas.clientWidth*dpr) && canvas.height === Math.round(canvas.clientHeight*dpr) &&
       particlesRef.current.length > 0;
 
     const resize = () => {
       if (!canvas.clientWidth || !canvas.clientHeight) return;
       modeRef.current = -1;
-      const w = canvas.width = canvas.clientWidth;
-      const h = canvas.height = canvas.clientHeight;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      canvas.width = Math.round(w*dpr);
+      canvas.height = Math.round(h*dpr);
+      canvas.dataset.density = String(density);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.fillStyle = theme === 'dark' ? '#05050f' : '#f8faff';
+      ctx.fillRect(0,0,w,h);
       initParticles(w, h);
     };
     if (!isSameFrame()) resize();
@@ -141,8 +149,9 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
       mouseRef.current.x = e.clientX - box.left;
       mouseRef.current.y = e.clientY - box.top;
     };
-    const onDown = () => { mouseRef.current.down = true; };
+    const onDown = e => { onMove(e); mouseRef.current.down = true; };
     const onUp = () => { mouseRef.current.down = false; };
+    canvas.addEventListener('pointercancel', onUp);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', onUp);
@@ -161,6 +170,12 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
       const mx = mouseRef.current.x;
       const my = mouseRef.current.y;
       const md = mouseRef.current.down;
+      if(mode===19){
+        modeRef.current=mode
+        helix(ctx,w,h,t,mouseRef.current,density)
+        if(!paused)animRef.current=requestAnimationFrame(animate)
+        return
+      }
 
       const currentMode = modeRef.current;
       const useTrail = currentMode === 0 || currentMode === 2 || currentMode === 5 || currentMode === 7 || currentMode === 9 || currentMode === 12 || currentMode === 13 || currentMode === 16 || currentMode === 18 || currentMode === 20;
@@ -168,7 +183,8 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
         ctx.fillStyle = isDark ? 'rgba(5,5,15,0.08)' : 'rgba(248,250,255,0.08)';
         ctx.fillRect(0, 0, w, h);
       } else {
-        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = isDark ? '#05050f' : '#f8faff';
+        ctx.fillRect(0, 0, w, h);
       }
 
       if (modeRef.current !== mode) {
@@ -314,15 +330,6 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
             p.state = Math.random() > 0.5 ? 1 : 0;
             p.vx = (Math.random()-0.5)*0.3;
             p.vy = (Math.random()-0.5)*0.3;
-          });
-        }
-        if (newMode === 19) {
-          // DNA helix
-          particles.forEach((p, i) => {
-            p.orbit = 60 + Math.random() * 120; // radius
-            p.angle = (i / particles.length) * Math.PI * 40; // spread vertically
-            p.baseX = i % 2; // strand 0 or 1
-            p.hue = 290 + Math.random() * 40;
           });
         }
         if (newMode === 20) {
@@ -595,32 +602,6 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
             break;
           }
 
-          // ===== MODE 19: DNA Helix =====
-          case 19: {
-            const strand = p.baseX; // 0 or 1
-            const phase = strand * Math.PI;
-            const scrollSpeed = 0.6;
-            // Update vertical position
-            p.angle += scrollSpeed * 0.05;
-            const cy2 = ((p.angle % (Math.PI * 4)) / (Math.PI * 4)) * h;
-            const helixX = w / 2 + Math.cos(cy2 * 0.04 + p.angle + phase) * p.orbit;
-            const helixY = cy2;
-            p.x = helixX; p.y = helixY;
-            if (p.y > h + 20) p.angle -= 0.01;
-            if (p.y < -20) p.angle += 0.01;
-            p.r = 1 + Math.abs(Math.sin(p.angle * 0.5)) * 1.2;
-            // Draw rung connections
-            if (strand === 0 && i % 3 === 0) {
-              const mate = particles[Math.min(i + 1, particles.length - 1)];
-              if (mate.baseX === 1) {
-                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mate.x, mate.y);
-                ctx.strokeStyle = isDark ? `rgba(200,150,255,0.15)` : `rgba(100,50,180,0.1)`;
-                ctx.lineWidth = 0.4; ctx.stroke();
-              }
-            }
-            break;
-          }
-
           // ===== MODE 20: Laser Grid =====
           case 20: {
             // Fast sweeping lines across the grid
@@ -703,7 +684,7 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
           p.vx *= 0.96; p.vy *= 0.96;
         }
 
-        const isPositionMode = modeRef.current === 4 || modeRef.current === 6 || modeRef.current === 7 || modeRef.current === 11 || modeRef.current === 13 || modeRef.current === 19 || modeRef.current === 20;
+        const isPositionMode = modeRef.current === 4 || modeRef.current === 6 || modeRef.current === 7 || modeRef.current === 11 || modeRef.current === 13 || modeRef.current === 20;
         if (!isPositionMode || trans > 0) {
           p.x += p.vx;
           p.y += p.vy;
@@ -768,8 +749,9 @@ export default function ParticleNetwork({ mode = 0, paused = false }) {
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onUp);
     };
-  }, [theme, lang, initParticles, mode, paused]);
+  }, [theme, lang, initParticles, mode, paused, density]);
 
   return <canvas ref={canvasRef} aria-hidden="true" />;
 }

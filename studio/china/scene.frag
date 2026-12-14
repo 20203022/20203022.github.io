@@ -40,8 +40,14 @@ void main(){
    a+=smoothstep(.74,1.,n.y)*.08;
  }else if(k==5){
    vec2 windows=vec2((point.x+point.z)*.85,point.y*.94);
-   float lit=step(.68,hash(floor(windows))) * step(.16,fract(windows.x))*step(.48,fract(windows.y));
+   vec2 grid=fract(windows);
+   vec2 aa=min(vec2(.34),fwidth(windows))*.47;
+   vec2 pane=smoothstep(vec2(.1,.32)-aa,vec2(.1,.32)+aa,grid)*(1.-smoothstep(vec2(.94,.86)-aa,vec2(.94,.86)+aa,grid));
+   float lit=step(.64,hash(floor(windows)))*pane.x*pane.y;
+   lit*=.67+.38*hash(vec2(floor(point.y),floor(point.x*.09)));
    color=vec3(.035,.075,.156)+sun*.18+noise(vec2(floor(windows.x),.3))*.091;
+   color+=vec3(.061,.091,.16)*pow(1.-abs(dot(normalize(eye-point),n)),3.);
+   if(abs(n.y)<.1)color+=.081*vec3(.81,.92,1.)*(1.-smoothstep(.0,.056,grid.y));
    if(abs(n.y)<.1)color+=lit*mix(vec3(.19,.87,1.),vec3(1.,.55,.18),hash(floor(windows*.31)))*1.04;
  }else if(k==3||k==7)color*=1.69;
  if(k!=7&&k!=5&&k!=3){

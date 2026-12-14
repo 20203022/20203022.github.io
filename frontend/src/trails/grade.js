@@ -10,7 +10,7 @@ export function finishing(renderer,scene,camera,id){
  const uniforms={
    imageMap:{value:null},zMap:{value:null},pixel:{value:new T.Vector2()},
    nearPlane:{value:camera.near},farPlane:{value:camera.far},
-   bloom:{value:id==='veil'?.27:id==='loam'?.086:.09},
+   bloom:{value:id==='veil'||id==='neon'?.29:id==='blue'?.18:.093},
    strength:{value:id==='veil'?.2:.46}
  }
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -56,7 +56,7 @@ export function finishing(renderer,scene,camera,id){
           occ+=wi*smoothstep(-scale*2.,scale*3.,p+q);
           d=mat2(.809,.588,-.588,.809)*d;
         }
-        c*=1.-strength*occ*.2;
+        c*=1.-strength*occ*.2*(1.-smoothstep(33.,122.,depth));
       }
       c+=bloom*(halo(2.)*.49+halo(3.75)*.58+halo(5.3)*.74);
       c=mix(vec3(lum(c)),c,1.085);

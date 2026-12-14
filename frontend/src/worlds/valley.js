@@ -1,11 +1,12 @@
 import {hillside} from './places.js'
 import {flight,skyway} from './missions.js'
-import {grove,trail,mountain} from './models/grove'
-import {blossom} from './models/scenery'
-import {wanderer} from './models/rig'
-import {traveler} from './models/traveler'
+import {trailPair} from '../trails/elements.js'
+import {grove,trail,mountain} from './models/grove.js'
+import {blossom} from './models/scenery.js'
+import {wanderer} from './models/rig.js'
+import {traveler} from './models/traveler.js'
 import * as T from 'three'
-import {part,batch,terrain,atmosphere,shadowDisc,weather,PI,floor,cos,sin,exp,max,min,abs,hypot,damp,clamp,random,smoothTurn} from './craft'
+import {part,batch,terrain,atmosphere,shadowDisc,weather,PI,floor,cos,sin,exp,max,min,abs,hypot,damp,clamp,random,smoothTurn} from './craft.js'
 
 function land(x,z){
  const cliff=clamp((hypot(x,z)-188)/108,0,1)
@@ -100,7 +101,7 @@ function blades(scene){
 }
 export function valley(scene,map){
  const sky=atmosphere(scene,0x377acf,0xffe9b6,[-.33,.24,-1])
- scene.fog=new T.FogExp2(0xffe7c7,.00545)
+ scene.fog=new T.FogExp2(0xf5dfbc,.00395)
  const sun=new T.DirectionalLight(0xffe7a9,2.47)
  const target=sun.target
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
@@ -122,12 +123,16 @@ export function valley(scene,map){
  const current={value:0}
  water.material.onBeforeCompile=program=>{
   program.uniforms.clock=current
-  program.fragmentShader='uniform float clock;\n'+program.fragmentShader.replace('#include <color_fragment>', `
+   program.vertexShader='varying vec3 streamPoint;\n'+program.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstreamPoint=(modelMatrix*vec4(position,1.)).xyz;')
+  program.fragmentShader='varying vec3 streamPoint; uniform float clock;\n'+program.fragmentShader.replace('#include <color_fragment>', `
     #include <color_fragment>
-    vec2 p=vViewPosition.xz;
+    vec2 p=streamPoint.xz;
     float wave=.5+.22*sin(p.x*2.+p.y*4.+clock)+.28*sin(p.y*9.+clock*1.7+1.7*sin(p.x+p.y));
     diffuseColor.rgb=mix(vec3(.032,.26,.265),vec3(.17,.53,.46),wave);
-    diffuseColor.rgb+=vec3(.85,.68,.45)*smoothstep(.938,.987,wave);
+    float ripple=sin(p.x*9.+p.y*21.+clock*2.7+2.*sin(p.y*3.+p.x));
+    float edge=1.-abs(normalize(streamPoint-cameraPosition).y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.45,.62,.61),edge*edge*.68);
+    diffuseColor.rgb+=vec3(.91,.78,.56)*smoothstep(.887,.963,wave+.121*ripple);
   `)
  }
  for(let i=0;i<100;i++){
@@ -221,6 +226,7 @@ export function valley(scene,map){
  }
  finish();canopy.finish()
  const updateGrass=blades(scene),actor=scene.userData.asset?wanderer(scene):traveler(scene),leaves=weather(scene,280,'#ffdbc4',38,14,.09,.85)
+ const wisps=trailPair(scene,{length:24,color:'#ffe1a8',width:.086})
  const shade=shadowDisc(scene,map,2.3,1.6)
  const s={x:0,y:land(0,12),z:12,face:0,pace:0,vy:0,f:0}
  let grounded=true
@@ -233,7 +239,7 @@ export function valley(scene,map){
      if(dt>0)flight(run,s,input,dt,skyway)
      else s.y=skyway(x,z)+run.alt-1
      actor(s,s.f,t,true);updateGrass(s,t);leaves(dt,s.x,s.y-1,s.z)
-     shade.visible=false
+     wisps(s.x,s.y+2.3,s.z,s.face,2.75,.4,t,.53);shade.visible=false
      sun.position.set(s.x+42,s.y+63,s.z-34);target.position.set(s.x,s.y,s.z)
      const d=cam.aspect<1?10:7.7
      cam.position.set(s.x-.15*run.v,s.y+2.64,s.z+d)
@@ -257,6 +263,7 @@ export function valley(scene,map){
    s.y+=s.vy*dt
    if(s.y<=level||grounded){s.y=level;s.vy=0;grounded=true}
    s.f+=dt*s.pace*1.27
+   wisps(s.x,s.y+2.3,s.z,s.face,2.75,.4,t,gliding?.52:0)
    actor(s,s.f,t,gliding);updateGrass(s,t);leaves(dt,s.x,s.y-1,s.z)
    shade.position.set(s.x,level+.08,s.z)
    sun.position.set(s.x+42,s.y+63,s.z-34);target.position.set(s.x,s.y,s.z)

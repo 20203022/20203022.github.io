@@ -8,6 +8,8 @@ const names=[['草甸','Meadow'],['花岗岩','Granite'],['原木','Cedar'],['�
 const tones=['#86bd49','#73889a','#9d6034','#f1d4a2','#358148','#16e8ff','#b47547','#c14e31','#ff96ab','#ffcf4b','#37475e','#4b9aaf','#efe4b5','#845134','#e1f3ff']
 import {code,decode,wilderness,landscape} from './frontier.js'
 import {builder} from './feedback.js'
+import {village} from './village.js'
+import {airParticles} from './elements.js'
 import {inside} from './atlas.js'
 export function island(){
  const cells=new Map(),edits=new Map(),rng=random(450)
@@ -131,6 +133,7 @@ export function create(ctx){
  scene.add(blocks);blocks.castShadow=blocks.receiveShadow=true
  const outline=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.015,1.015,1.015)),new T.LineBasicMaterial({color:0xffffff}))
  scene.add(outline)
+ const motes=airParticles(scene,{kind:'petal',count:290,range:39,height:19,span:.13,tint:'#ffb6c1',rate:.85})
  const marker=beacon(scene,fog,.5,20.6,-11.5,'#ffdc62',2)
  const cloud=group(scene),{add,finish:seal}=batch(cloud),rnd=random(337)
  for(let k=0;k<56;k++){
@@ -160,13 +163,20 @@ export function create(ctx){
    }
    sheep.finish();flock.push(g)
  }
- const rebuild=()=>{blocks.geometry.dispose();blocks.geometry=geometry(world)}
+ const scatter=village(scene),history=[]
+ const rebuild=()=>{blocks.geometry.dispose();blocks.geometry=geometry(world);scatter(world)}
+ function resurface([x,,z]){
+   frontier.edit(x,z)
+   if(abs(x)<=51&&abs(z)<=51)rebuild()
+   frontier.update(s)
+   dirty=true
+ }
  function save(){
    if(!dirty)return
    try{localStorage.setItem(key(mode),JSON.stringify({inv,edits:[...world.edits],win}));dirty=false}catch{ping(l('本机存储空间不足','Storage unavailable'),false)}
  }
  function reset(m){
-   save();mode=m;world=island();inv=[8,6,12,6,3,0];win=false
+   save();history.length=0;mode=m;world=island();inv=[8,6,12,6,3,0];win=false
    try{
      const data=JSON.parse(localStorage.getItem(key(m)))
      if(data&&data.inv?.length===6&&data.inv.every(n=>Number.isInteger(n)&&n>=0)){
@@ -221,17 +231,29 @@ export function create(ctx){
    else if(i.tap('KeyB')){
      const along=Array.from({length:10},(_,j)=>[0,3,4-j]).filter(p=>world.get(...p)==null)
      if(flying||inv[2]>=along.length){
+       if(along.length)history.length=0
        for(const tile of along)world.edit(...tile,2)
        if(!flying)inv[2]-=along.length
        dirty=true;rebuild();ping(l('木桥已连通','Bridge ready'))
      }else ping(l('原木不足','Gather more logs'),false)
+   }
+   if(i.tap('KeyZ')&&history.length){
+     const a=history.at(-1)
+     if(a.before!==-1&&abs(a.p[0]+.5-s.x)<.81&&abs(a.p[2]+.5-s.z)<.81&&a.p[1]+1>s.y&&a.p[1]<s.y+1.71){
+       ping(l('先让出这格空间','Step clear of this block'),false)
+     }else if(world.edit(...a.p,a.before)){
+       history.pop()
+       inv=a.inventory
+       resurface(a.p)
+       ping(l('已撤回上一次操作','Edit undone'))
+     }
    }
    const heldMine=i.has('KeyF')||i.has('Mouse0'),heldBuild=i.has('KeyE')||i.has('Mouse2')
    const mine=i.tap('KeyF')||i.tap('Mouse0')||heldMine&&t>=repeatAt
    const place=i.tap('KeyE')||i.tap('Mouse2')||heldBuild&&t>=repeatAt
    if(mine||place)repeatAt=t+((i.tap('KeyF')||i.tap('KeyE')||i.tap('Mouse0')||i.tap('Mouse2'))?.43:.23)
    if(dt&&near&&mine&&!flying&&inv[5]>=3&&!win){
-     inv[5]-=3;win=true;dirty=true;save()
+     inv[5]-=3;win=true;history.length=0;dirty=true;save()
      finish(true,l('云岛亮起','Lantern lit'),l('三枚蓝晶点亮了风灯。你建造的世界已保存在本机。','Three crystals power the tower. Your island is saved on this device.'))
    }else if(dt&&(mine||place)){
      const p=mine?hit?.p:hit?.prev
@@ -240,12 +262,12 @@ export function create(ctx){
      else if(!mine&&abs(p[0]+.5-s.x)<.81&&abs(p[2]+.5-s.z)<.81&&p[1]+1>s.y&&p[1]<s.y+1.71)ping(l('留出站立空间','Leave room to stand'),false)
      else if(world.edit(...p,mine?-1:chosen)){
        const kind=mine?[0,1,2,3,4,5,0,3,4,3,1,3,3,6,3][hit.id]:chosen
+       history.push({p,before:mine?hit.id:-1,inventory:inv.slice()})
+       if(history.length>30)history.shift()
        if(!flying)inv[kind]+=mine?1:-1
        ping((mine?'+1 ':'−1 ')+l(...names[kind]))
        tool.burst(p,tones[mine?hit.id:chosen])
-       dirty=true;frontier.edit(p[0],p[2])
-       if(abs(p[0])<=51&&abs(p[2])<=51)rebuild()
-       frontier.update(s)
+       resurface(p)
      }else ping(l('风灯与基岩受到保护','Protected lantern or bedrock'),false)
    }
    if(dirty&&t-since>.6){save();since=t}
@@ -260,6 +282,7 @@ export function create(ctx){
      while(y>0&&world.get(floor(x),y-1,floor(z))==null)y--
      g.position.set(x,y+.041*abs(sin(t*3+j)),z);g.rotation.y=-angle
    })
+   motes(dt,s.x,s.y-4,s.z)
    tool.draw(s,chosen,dt,t,i.x||i.z,active);light.track(s.x,s.y,s.z);bg.position.copy(camera.position);water(t)
  }
  function travel([x,z,,,type]){
@@ -274,7 +297,7 @@ export function create(ctx){
      goal:mode?l('空格上升 · C 下降','Space rises · C descends'):win?l('自由探索和建造','Explore and build'):inv[5]<3?l('寻找蓝晶','Mine crystals')+' '+inv[5]+'/3':l('前往风灯，按 F 交付','Take crystals to tower · F'),
      bearing:heading(.5-s.x,-11.5-s.z,s.yaw),distance:Math.round(hypot(s.x-.5,s.z+11.5)),
      prompt:near&&!mode&&inv[5]>=3&&!win?l('F · 点亮风灯','F · Light tower'):hit?'F '+l(...names[[0,1,2,3,4,5,0,3,4,3,1,3,3,0,3][hit.id]])+'  /  E '+l(...names[chosen]):null,
-     slots:names.map((n,k)=>[l(...n),mode?'∞':inv[k],tones[k]]),chosen,
+     undo:history.length,slots:names.map((n,k)=>[l(...n),mode?'∞':inv[k],tones[k]]),chosen,
      controls:[['KeyF',near&&inv[5]>=3&&!mode?l('交付','Give'):l('采掘','Mine')],['KeyE',l('放置','Place')],['Space',mode?l('上升','Up'):l('跳跃','Jump')],['ShiftLeft',l('加速','Fast')],...(hypot(s.x,s.z)<34?[['KeyB',l('架桥','Bridge')]]:[]),...(mode?[['KeyC',l('下降','Down')]]:[])],
      reticle:true,canErase:true
    }}

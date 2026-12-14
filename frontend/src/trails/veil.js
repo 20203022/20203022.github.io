@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {lowMist} from './elements.js'
+import {pavement} from './guide.js'
 import {nightMarket} from './night.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {group,glow,batch,part,random,clamp,atmosphere,weather,sin,PI} from '../worlds/craft.js'
@@ -165,8 +167,9 @@ function rainStreet(ctx){
    }
  }
  const show=nightMarket(ctx)
+ const steam=lowMist(scene,fog,[[-4,0,6],[4.65,.04,-4.3],[4,.04,-3.53],[-5,.14,-8.53],[6,.1,-21.53],[-4,0,-27],[36,.11,-42],[-37,.14,-34],[4,.112,-63]],'#b4cff9',4.7)
  const rain=weather(scene,2900,'#83bdff',29,18,.021,17)
- return {update(s,t,dt){show(t);sky.position.copy(ctx.camera.position)
+ return {update(s,t,dt){show(t);steam(t);sky.position.copy(ctx.camera.position)
  taxis.forEach((g,j)=>{
    const d=j%2?1:-1
    g.position.set(d*((t*(5.3+j*.3)+j*26.6+57)%143-71.5),j>=6?8.78:0,36*(Math.floor(j/2)-1)+d*2.4)
@@ -178,6 +181,7 @@ function rainStreet(ctx){
 
 export function create(ctx){
  const {scene,camera,models,l,ping,inputs:i,finish,fog}=ctx
+ const trace=pavement(scene)
  const skylineUpdate=skyline(ctx)
  const city=rainStreet(ctx),targets=[],drones=[]
  const pink=new T.PointLight('#ff276f',51,14),cyan=new T.PointLight('#30d9ff',52,13)
@@ -268,6 +272,8 @@ export function create(ctx){
    pulse.visible=cooldown-t>6.9;pulse.scale.setScalar(.6+(8+t-cooldown)*12);pulse.position.set(s.x,.16,s.z)
    pink.position.set(s.x+3,3,s.z-4);cyan.position.set(s.x-4,4,s.z-2)
    look(camera,s,1.66+sin(t*10)*speed*.004)
+   const waypoint=ctx.waypoint??(!roam?[targets[focus].x,targets[focus].z]:null)
+   trace(s,t,active&&!p?waypoint:null)
    skylineUpdate(s,t);city.update(s,t,dt)
  }
  function travel([x,z]){

@@ -2,6 +2,12 @@
 
 线上地址为 [20203022.github.io](https://20203022.github.io/)。网站默认使用中文，访客可切换英文界面和明暗主题。文章正文为中文，收藏和偏好保存在当前浏览器。
 
+## 作品浏览
+
+[游戏](https://20203022.github.io/projects/?type=game)、[短片](https://20203022.github.io/projects/?type=film)和[交互作品](https://20203022.github.io/projects/?type=motion)可单独浏览。八款游戏都可在画面内拍照，预览后选择下载。每款游戏下方另有三张实机图，可点击放大并用方向键切换。
+
+两部 24 fps 短片支持逐帧、章节循环和变速播放。鹈鹕骑行演示提供 48 个踏频采样点与曲柄轨迹。粒子画布和山景可直接在项目页操作并导出 PNG。
+
 ## 世界地图与操作
 
 从游戏主菜单打开「世界地图」可进入自由模式，按 M 随时打开地图。任务模式支持标记方向，自由模式支持快速前往。L 切换鼠标转向，暂停菜单可切换灵敏度与高清或流畅画质。
@@ -29,7 +35,7 @@
 - [霓虹夜行](https://20203022.github.io/projects/neon/) 支持双圈竞速、雨夜自由驾驶和六站计时。跟车、漂移和路面增压带可以回充。
 - [深蓝档案](https://20203022.github.io/projects/blue/) 可在氧气耗尽前打捞三枚记录舱并返航，也可自由扫描遗迹。
 
-三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。在开始或暂停菜单里打开「模型鉴赏」，可以拖动旋转当前模型，用滚轮或双指缩放，再按相机图标导出无界面的 WebP 近景。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test atlas.test.mjs trails.test.mjs challenges.test.mjs models.test.mjs worlds.test.mjs flight.test.mjs`。
+三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。在开始或暂停菜单里打开「模型鉴赏」，可以拖动旋转当前模型，用滚轮或双指缩放，再按相机图标导出无界面的 WebP 近景。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test collection.test.mjs atlas.test.mjs trails.test.mjs challenges.test.mjs models.test.mjs worlds.test.mjs flight.test.mjs`。
 
 挑战分普通、高手两档，通关分数与自由探索进度独立保存在浏览器。高清资源按游戏加载。跑车、人物、鲸鱼的网格经 Meshopt 压缩，环境光来自同一个 HDR 文件。加载期间可以选择轻量模型。网络失败或超时后，游戏会使用程序生成的模型。详见[资产来源、许可与改动](frontend/public/worlds/models/credits.txt)。
 

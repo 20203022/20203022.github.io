@@ -43,7 +43,13 @@ function Controls({hud,send,zh,id}){
    {hud.radar&&!p&&<StreetMap radar={hud.radar}/>}
    {hud.reticle&&!p&&<i className="arc-aim"/>}
    {flight&&<div className="arc-flight"><b style={{transform:'translateY('+flight.pitch*121+'px) rotate('+(-flight.bank)+'rad)'}}>━━  ━━</b><i>╲＿◇＿╱</i><span>{String(flight.hdg).padStart(3,'0')}° {flight.vs} m/s</span></div>}
+   {flight?.final&&<div className="landing-guide">
+     <span>{zh?'对正跑道':'On final'} · {Math.round(Math.abs(flight.off))} m</span>
+     <i><b style={{left:Math.max(2,Math.min(98,50+flight.off*1.42))+'%'}}/></i>
+     <small>{Math.abs(flight.above)<6?(zh?'下滑道居中':'On path'):flight.above>0?(zh?'偏高':'High'):(zh?'偏低':'Low')}</small>
+   </div>}
    {hud.toast?<div role="status" className={'arc-prompt '+(hud.toast.good?'':'fail')}>{hud.toast.msg}</div>:hud.prompt?id==='airroute'||id==='loam'||!hud.prompt.startsWith('F')?<div className="arc-prompt">{hud.prompt}</div>:<button className="arc-prompt prompt-act" onClick={()=>send('tap','KeyF')}>{hud.prompt}</button>:null}
+   {hud.undo>0&&<button className="builder-undo" onClick={()=>send('tap','KeyZ')}>↶ {zh?'撤回':'Undo'} <kbd>Z</kbd></button>}
    {slots&&<div className="arc-slots">{slots.map(([name,num,color],j)=>
     <button key={j} aria-pressed={j===hud.chosen} aria-label={name+' '+num} title={name} onClick={()=>send('tap','Digit'+(j+1))}><i style={{background:color}}/>{num}</button>
    )}</div>}

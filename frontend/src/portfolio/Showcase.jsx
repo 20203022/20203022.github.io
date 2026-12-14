@@ -1,10 +1,13 @@
-import { lazy, Suspense } from 'react'
+import {media,photo,groupByType} from '../showcase/collection'
+import {useSearchParams} from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../context/useLanguage'
 import { projects, notes, email, profile } from './content'
 import Icon from './Icon'
 import Landscape from './Landscape'
 import '../showcase/cards.css'
+import '../showcase/project.css'
 
 const Grid = lazy(()=>import('./Lab').then(m=>({default:m.LabGrid})))
 
@@ -12,35 +15,47 @@ export function Heading({code, title, href, more}) {
   return <div className="heading"><div><small className="eyeline">{code}</small><h2>{title}</h2></div>
     {href && <Link className="more" to={href}>{more}<Icon name="arrow" size={17}/></Link>}</div>
 }
-export function ProjectArt({id}){
-  if(['loam','veil','wildtide','airroute','china','valley','neon','blue'].includes(id))return <div className={'work-art feature-cover world-art '+id}>
-    <img alt="" src={'/worlds/'+id+'.webp'} loading="lazy"/>
-    <span className="feature-go"><Icon name={id==='china'?'play':'arrow'} size={17}/></span>
+export function ProjectArt({id,alternate=false}){
+  const isFilm=media[id][0]==='film'
+  const cover={particles:'/showcase/particles.webp',portfolio:'/showcase/portfolio.webp',pelican:'/showcase/pelican.svg',tone:'/showcase/tone.webp'}[id]??photo(id,0)
+  return <div className={'work-art feature-cover '+id}>
+    <img alt="" src={cover} loading="lazy"/>
+    {alternate&&media[id].length>5&&<img className="work-angle" src={photo(id,1)} alt=""/>}
+    <span className="feature-go"><Icon name={isFilm?'play':'arrow'} size={17}/></span>
   </div>
-  const cover={skymail:'skymail.svg',pelican:'pelican.svg',tone:'tone.webp'}[id]
-  if(cover)return <div className={'work-art feature-cover '+id}>
-    <img alt="" src={'/showcase/'+cover} loading="lazy"/>
-    <span className="feature-go"><Icon name={id==='skymail'?'arrow':'play'} size={17}/></span>
-  </div>
-  return id==='particles'
-    ? <div aria-hidden="true" className="work-art wave-cover">
-      <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice">
-        {Array.from({length:46},(_,i)=>{
-          const t=i/45
-          const curve='M-20 '+(183+t*76)+' C140 '+(9+t*360)+' 188 '+(356-t*285)+' 315 '+(166-25*t)+' S500 '+(-130+490*t)+' 630 '+(128-84*t)
-          return <path key={i} d={curve} fill="none" stroke={'hsl('+(165+t*53)+' 96% '+(80-t*17)+'%)'} strokeWidth={i%4?2:3} strokeDasharray="0.2 7" strokeLinecap="round"/>
-        })}
-      </svg>
-      <small>22 MODES / PARTICLE CANVAS</small>
+}
+const filters=[['all','全部','All'],['game','游戏','Games'],['film','短片','Films'],['motion','交互作品','Interactive']]
+function Cover({p,n}){
+  const [over,hover]=useState(false)
+  const m=media[p.id]
+  return <Link to={'/projects/'+p.id+'/'} className={'work work-'+m[0]+' card-'+p.id}
+     onPointerEnter={e=>{if(e.pointerType==='mouse')hover(true)}} onPointerLeave={()=>hover(false)}
+     onFocus={()=>hover(true)} onBlur={()=>hover(false)}>
+    <ProjectArt id={p.id} alternate={over}/>
+    <div className="work-info">
+     <div className="work-legend"><span>{m[n+1]}</span><small>{m[n+3]}</small></div>
+     <div className="work-name"><h3>{p.title[n]}</h3><Icon name={m[0]==='film'?'play':'arrow'} size={19}/></div>
+     <p>{p.summary[n]}</p>
     </div>
-    : <div className="work-art studio" aria-hidden="true"><div className="orbit-art">{Array.from({length:40},(_,i)=><i key={i} style={{'--i':i}}/>)}</div><b>YF<span>.</span></b><small>PORTFOLIO / LAB</small></div>
+  </Link>
 }
 export function ProjectGrid({featured=false}){
   const {lang}=useLanguage(),n=lang==='zh'?0:1
-  return <div className="works new-works">{projects.filter(p=>!featured||p.adventure||p.world||p.id==='china').map(p=><Link to={'/projects/'+p.id+'/'} key={p.id} className={'work card-'+p.id+(p.adventure?' adventure-card':'')}>
-    <ProjectArt id={p.id}/><div className="work-info">{p.hint&&<small className="eyeline">{p.type[n]}</small>}<div><h3>{p.title[n]}</h3><Icon name="external"/></div>
-    <p>{p.summary[n]}</p><div className="chips">{p.tags.map(t=><span key={t}>{n?({探索:'Explore',驾驶:'Driving',潜航:'Diving'}[t]||t):t}</span>)}</div></div>
-  </Link>)}</div>
+  const [params,setParams]=useSearchParams()
+  const type=filters.some(([k])=>k===params.get('type'))&&!featured?params.get('type'):'all'
+  const items=featured?projects.filter(p=>p.adventure||p.world||p.id==='china'):projects
+  const visible=groupByType(items,type)
+  return <>
+    {!featured&&<div className="project-tabs" role="group" aria-label={n?'Project type':'作品类型'}>
+      {filters.map(([k,cn,en])=><button key={k} aria-pressed={k===type} onClick={()=>{
+       const query=new URLSearchParams(params)
+       if(k==='all')query.delete('type')
+       else query.set('type',k)
+       setParams(query,{replace:true,preventScrollReset:true})
+      }}>{n?en:cn}<small>{groupByType(items,k).length}</small></button>)}
+    </div>}
+    <div className={'works new-works collection collection-'+type+(featured?' selected-works':'')}>{visible.map(p=><Cover p={p} n={n} key={p.id}/>)}</div>
+  </>
 }
 export function ArticleRows({items,summary=false}){
   const {lang}=useLanguage(),zh=lang==='zh'

@@ -30,7 +30,11 @@ void main(){
   vec2 p=eye.xz+dir.xz*eye.y/abs(dir.y);
   float n=fbm(p*vec2(.17,1.28)+vec2(sec*.32,sec*.72));
   vec2 delta=vec2(.009,.082)*(n-.5)*smoothstep(.0,.25,abs(dir.y));
-  vec3 r=texture(mirror,uv+delta).rgb;
+  vec2 flutter=vec2(.00071,.0031)*smoothstep(.015,.17,abs(dir.y));
+  vec3 r=.58*texture(mirror,uv+delta).rgb;
+  r+=.21*(texture(mirror,uv+delta-flutter).rgb+texture(mirror,uv+delta+flutter).rgb);
+  float ripple=noise(vec2(p.x*2.8,p.y*8.4+sec*.91));
+  r+=vec3(.92,.74,.51)*smoothstep(.57,.87,ripple)*smoothstep(.51,.74,n)*.089;
 
   c=mix(r,night?vec3(.01,.042,.093):vec3(.092,.32,.32),.16+.48*abs(dir.y));
   float l=length(vec2(dir.x-light.x,.28*(-dir.y-light.y)));

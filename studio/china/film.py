@@ -121,7 +121,7 @@ if __name__=='__main__' and not proof:
     with tempfile.TemporaryDirectory() as temp:
         audio=Path(temp)/'original.wav'
         score(audio)
-        encoder=subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-y','-f','rawvideo','-s',f'{W}x{H}','-pix_fmt','rgb24','-r','24','-i','-','-i',str(audio),'-vf','fade=t=in:st=0:d=0.85,fade=t=out:st=47:d=1','-pix_fmt','yuv420p','-c:v','libx264','-preset','fast','-crf','16','-maxrate','8800k','-bufsize','12M','-c:a','aac','-b:a','192k','-movflags','+faststart',str(out/'china.mp4')],stdin=subprocess.PIPE)
+        encoder=subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-y','-f','rawvideo','-s',f'{W}x{H}','-pix_fmt','rgb24','-r','24','-i','-','-i',str(audio),'-vf','fade=t=in:st=0:d=0.85,fade=t=out:st=47:d=1','-pix_fmt','yuv420p','-c:v','libx264','-preset','medium','-crf','18','-maxrate','6500k','-bufsize','9M','-c:a','aac','-b:a','192k','-movflags','+faststart',str(out/'china.mp4')],stdin=subprocess.PIPE)
         for k in range(8):
             b,v=vaoFor(k)
             if k==1:captions(frame(k,4.1,v),k,4.1,True).save(out/'china.webp',quality=93)

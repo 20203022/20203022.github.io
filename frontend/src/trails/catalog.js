@@ -3,7 +3,7 @@ export const adventures=[
  {
   id:'loam',en:'SKYROOT',title:['方境 · 云岛','Skyroot Isles'],tags:['Voxel','Sandbox','3D'],
   summary:['从风灯村出发，穿越 4,096 格宽的世界，在雪原、红岩峡谷和菌林中采掘建造。','Mine, build and explore 4,096 blocks across, from icy forests to sandstone temples.'],
-  hint:['WASD 移动，拖动视角，空格跳跃。左键或 F 挖掘，右键或 E 放置，数字 1–6 切换方块，B 消耗原木架桥。M 打开地图，P 暂停。','Move with WASD and drag to look. Space jumps. Mine with left click or F. Place with right click or E. Keys 1–6 switch blocks. B builds a bridge using logs. M opens the map, P pauses.'],
+  hint:['WASD 移动，拖动视角，空格跳跃。左键或 F 挖掘，右键或 E 放置，数字 1–6 切换方块，B 消耗原木架桥，Z 撤回本次采掘或放置。M 打开地图，P 暂停。','Move with WASD and drag to look. Space jumps. Mine with left click or F. Place with right click or E. Keys 1–6 switch blocks. B builds a bridge using logs. Z undoes a single block edit. M opens the map, P pauses.'],
   primary:['复燃风灯','Lantern quest'],alt:['无限建造','Creative mode'],accent:'#ffe398',
   details:[
    ['世界地图','World map','按 M 打开地图查看 11 处地标。无限建造可快速前往新区域，按住 Shift 加速，按 L 切换鼠标转向。长按采掘键可连续破坏方块。','M opens the 11-site atlas. Creative mode allows fast travel. Hold Shift to speed up and L for mouse look. Hold Mine for repeated excavation.'],

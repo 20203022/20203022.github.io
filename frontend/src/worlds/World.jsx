@@ -106,6 +106,7 @@ export default function World({project,wide}){
        {id==='neon'&&<button onClick={()=>send('race')}>{text(hud.trial?'重新计时':'计时挑战',hud.trial?'Restart trial':'Time trial')}</button>}
        {hud.trial?<button onClick={()=>send('free')}>{text('自由驾驶','Free drive')}</button>:started&&<button onClick={()=>send('home')}>{text('返回起点','Respawn')}</button>}
       </div>
+      {hud.hdAvailable&&<button className="world-quality" aria-pressed={hud.quality} onClick={()=>send('quality')}>{text('画质','Quality')} · {hud.quality?text('高清','High'):text('流畅','Lite')} ⇄</button>}
       <a className="model-credit" href="/worlds/models/credits.txt" target="_blank" rel="noreferrer">{hud.detailed?text('模型与场景来源','Models & lighting credits'):text('轻量模式','Lightweight mode')} ↗</a>
       {!hud.trial&&!!hud.found.length&&<button className="world-reset" onClick={()=>{if(confirm(text('清除本地图的探索记录？','Reset progress for this world?')))send('reset')}}>{text('重置进度','Reset progress')}</button>}
     </div>}

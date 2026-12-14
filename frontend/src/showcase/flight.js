@@ -1,3 +1,5 @@
+import {capture} from '../showcase/capture.js'
+import {seaplaneTrim,slipstream,harbor} from './flyby.js'
 import * as THREE from 'three'
 
 const {PI,sin,cos,max,min,hypot}=Math
@@ -59,6 +61,7 @@ function model(){
  }
  blades.position.z=-2.22;plane.add(blades)
  egg(red,0,0,-2.28,.18,.18,.29)
+ seaplaneTrim(plane)
  return {plane,blades}
 }
 
@@ -151,6 +154,7 @@ function makeScene(canvas){
  batch(new THREE.ConeGeometry(1,1,7),tree)
  batch(new THREE.CylinderGeometry(.8,1,1,12),[...beacon,...buoys])
  batch(new THREE.CylinderGeometry(1,1,1,14),coast,true)
+ const wakes=slipstream(world),mill=harbor(world)
  const {plane,blades}=model();scene.add(plane)
  const shade=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0x03476d,transparent:true,opacity:.32}))
  shade.rotation.x=-PI/2;shade.scale.set(4.4,1.45,1);scene.add(shade)
@@ -161,7 +165,7 @@ function makeScene(canvas){
      obj.rotation.z=start;g.add(obj);return obj
    }
    hoop(4.44,.29,0xff7b16);hoop(4.44,.105,0xfffb98).position.z=.27
-   for(let i=0;i<4;i++)hoop(4.95,.091,0xfffbed,i*PI/2,.82)
+   for(let i=0;i<4;i++)hoop(4.95,.091,0xfffbed,i*PI/2,.97)
    g.position.set(p.x,p.y,-p.distance);world.add(g);return g
  })
  const gradients=[['#129ee0','#b7ecff','#097eae','#56ecd6'],['#5669c9','#ffddac','#345c93','#57babb'],['#292963','#ff9986','#222459','#a04d83']]
@@ -185,7 +189,8 @@ function makeScene(canvas){
   uniforms.time.value=t;uniforms.travel.value=d
   plane.position.set(x,y+sin(t*3)*.075,0)
   plane.rotation.set(vy*.019,-vx*.017,-vx*.042,'YXZ')
-  blades.rotation.z=t*33
+  blades.rotation.z=t*(s.boost?51:33)
+  wakes(s);mill(t)
   shade.position.set(x-y*.15,.1,2)
   camera.position.set(x*.92,y*.89+5.6,camera.aspect<1?16:12.7)
   camera.lookAt(target.set(x*.86,y*.79+.62,-19))
@@ -295,6 +300,13 @@ export function createFlight(canvas,report,arrow){
  function snap(){report({...s,lite:!!graphics.lite})}
  function clear(){keys.clear();target=null;boost=false;dragging=null}
  function command(action){
+   if(action==='photo'){
+     graphics.draw(s)
+     const resume=s.phase==='flight'
+     if(resume)command('pause')
+     capture(canvas,'skymail',resume?()=>{canvas.focus({preventScroll:true});command('resume')}:null)
+     return
+   }
   if(action==='boost'){boost=true;return}
   if(action==='coast'){boost=false;return}
   clear()

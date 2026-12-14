@@ -1,3 +1,4 @@
+import {capture} from '../showcase/capture.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -151,12 +152,9 @@ export async function launch(canvas,id,language,signal,report){
  }
  function photo(){
    look.draw()
-   canvas.toBlob(b=>{
-     if(!b)return
-     const a=document.createElement('a')
-     a.download=id+'-'+Date.now()+'.webp';a.href=URL.createObjectURL(b);a.click()
-     setTimeout(()=>URL.revokeObjectURL(a.href),10000)
-   },'image/webp',.94)
+   const resume=active
+   pause()
+   capture(canvas,id,resume?()=>run():null)
    refresh=true
  }
  function command(name,arg){
@@ -221,6 +219,7 @@ export async function launch(canvas,id,language,signal,report){
      if(id==='veil'||id==='wildtide'){
        if(taps.has('Mouse0'))taps.add('KeyF')
      }
+     if(id==='veil')runtime.waypoint=atlas[id].sites[progress.state(sim.position()).selected]
      sim.step(dt,clock,active)
      if(active){
        const n=progress.update(sim.position())

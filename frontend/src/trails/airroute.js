@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {airspace,outerHeight,polar,setFlight} from './range.js'
+import {meridianLights} from '../showcase/flyby.js'
 import {atlas,inside} from './atlas.js'
 import {settlement,radios} from './details.js'
 import {batch,group,random,TAU,sin,cos,PI,clamp,damp} from '../worlds/craft.js'
@@ -189,6 +190,7 @@ export function create(ctx){
  airport(scene,models,0,'HARBOR');airport(scene,models,-3450,'NORTH')
  const plane=place(scene,models['single-engine-propeller-plane'],0,ground+.35,288,11.3,'x',PI)
  plane.rotation.order='YXZ'
+ const streaks=meridianLights(scene,plane)
  const instruments=panel(camera)
  const gates=polar.map(([x,z,y])=>{
    const hoop=group(scene,x,y,z)
@@ -219,7 +221,7 @@ export function create(ctx){
    plane.visible=!s.cockpit
    plane.position.set(s.x,s.y+.37,s.z)
    plane.rotation.set(-s.pitch,PI-s.heading,-s.roll,'YXZ')
-   instruments(s,t,plan)
+   instruments(s,t,plan);streaks(s,t)
    s.pan=clamp((s.pan||0)+i.dx*.0049,-PI,PI)
    s.tilt=clamp((s.tilt||0)+i.dy*.003,-.136,.79)
    if(i.tap('KeyR'))s.pan=s.tilt=0
@@ -262,7 +264,8 @@ export function create(ctx){
     goal:!s.started?l('按 W 或油门起飞','W or throttle to begin'):s.landed?l('按住刹车停稳','Hold brake'):s.index===plan.length?l('对准跑道 36','Runway 36'):l('航标 ','Waypoint ')+(s.index+1)+'/'+plan.length,
     distance:Math.round(hypot(x-s.x,z-s.z)),bearing:heading(x-s.x,z-s.z,s.heading),
     stats:[['IAS',speed+' kt',speed/164],['ALT',Math.round(s.y)+' m',s.y/(s.plan?900:330)],['PWR',Math.round(s.throttle*100)+'%',s.throttle]],
-    flight:{bank:s.roll,pitch:s.pitch,hdg:(Math.round(s.heading*180/PI)%360+360)%360,vs:s.vs.toFixed(1)},
+    flight:{final:s.air&&s.index>=plan.length-1&&s.z>tz&&s.z-tz<1450,
+     off:s.x-tx,above:s.y-ground-Math.max(0,(s.z-tz-265)*.095),bank:s.roll,pitch:s.pitch,hdg:(Math.round(s.heading*180/PI)%360+360)%360,vs:s.vs.toFixed(1)},
     prompt:s.warning?l('空速过低','LOW SPEED'):s.landed?l('空格 · 刹车','Space · Brake'):null,
     controls:[...(s.plan?[['ShiftLeft','×6']]:[]),['KeyW',l('油门+','PWR+')],['KeyS',l('油门−','PWR−')],['Space',l('刹车','Brake')],['KeyV',l('视角','View')],['KeyF',l('辅助','Assist')]]
    }

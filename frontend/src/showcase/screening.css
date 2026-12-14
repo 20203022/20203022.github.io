@@ -1,0 +1,46 @@
+.screening{--copper:#ffca8b;background:#11161b;color:#f4f7f8;overflow:hidden}
+.screening.tone{--copper:#ffc576;background:#151515}
+.screening .film-frame{background:#050607}
+.screening .transport,.shot-title,.stepper,.player-foot{display:flex;align-items:center;gap:12px}
+.screening .transport{padding:13px 22px;border-block:1px solid #ffffff17;flex-wrap:wrap}
+.shot-title{flex:1;min-width:120px;white-space:nowrap}
+.shot-title small,.stepper output,.reel time{font:600 11px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.shot-title small{color:var(--copper)}
+.stepper{border-radius:9px;gap:4px;background:#ffffff0c;padding:1px 2px}
+.stepper button,.transport button,.transport select{color:inherit;font-size:13px;min-height:34px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;padding:0 8px}
+.transport select{background:#272d31;cursor:pointer}
+.transport .loop-cut{border-color:#fff2}
+.transport button[aria-pressed=true],.transport button:hover,.stepper button:hover{color:var(--copper);background:#ffffff14}
+.reel{position:relative;padding:18px 22px 16px;display:flex;gap:10px;scroll-behavior:smooth;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#fff3 transparent}
+.reel button{min-width:100px;flex:1;color:#c2c9d0;display:grid;gap:6px;text-align:left;align-items:start}
+.reel button>div{width:100%;aspect-ratio:1.78;overflow:hidden;position:relative;border-radius:6px;opacity:.62}
+.reel button img{width:100%;height:100%;object-fit:cover;transition:transform .28s ease}
+.reel button b{font-size:13px;font-weight:580}
+.reel button time{font-size:10px;opacity:.76}
+.reel button span{position:absolute;bottom:4px;left:5px;font:600 10px var(--mono);background:#06121eb8;color:#fff;padding:2px 4px;border-radius:3px}
+.reel button[aria-pressed=true]{color:var(--copper)}
+.reel button:is([aria-pressed=true],:hover)>div{opacity:1;outline:1px solid var(--copper);outline-offset:2px}
+.reel button:hover img{transform:scale(1.07)}
+.screening .film-link{padding:13px 22px 17px;border-top:1px solid #ffffff15}
+.screening .film-link a{color:var(--copper)}
+.bird-sheet{position:relative}
+.bird-study{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#193348;stroke-width:2;stroke-dasharray:6 7}
+.bird-study .path-ring,.study-arm{stroke:#fffb90;stroke-dasharray:0;stroke-width:4;filter:drop-shadow(0 1px 3px #08263e)}
+.study-arm circle{fill:#f56429}
+.bird-study text{fill:#153b45;stroke:none;font:700 17px var(--mono)}
+.bird .bird-tools{gap:10px;flex-wrap:wrap;background:#0e2a37;--copper:#ffe38d}
+.bird .bird-tools button{padding:0 8px;min-width:33px;font-size:13px;white-space:nowrap}
+.bird .bird-tools .stepper{gap:0}
+.bird .bird-tools .stepper button{padding:0}
+.bird .bird-tools input{min-width:130px}
+.bird .bird-tools output{font:600 12px var(--mono);white-space:nowrap}
+@media(max-width:790px){
+ .screening .transport{padding:9px 12px;gap:6px}
+ .transport .shot-title{flex-basis:100%;font-size:14px}
+ .reel{padding:14px 13px;gap:10px}.reel button{min-width:92px}
+ .screening .film-link{padding:12px 14px;flex-wrap:wrap;font-size:10px}
+ .bird .bird-tools{padding:10px 12px;gap:6px;justify-content:center}
+ .bird .bird-tools input{flex-basis:100%;order:-1}
+ .expanded .bird{width:min(100vw,calc((100dvh - 130px)*1.6923))}
+}
+@media(max-width:380px){.transport button,.transport select,.transport .stepper button{font-size:12px;padding:0 5px}}

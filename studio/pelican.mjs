@@ -62,6 +62,12 @@ ${rep(2,j=>`<g transform="translate(${j*1310+107} 0)"><path fill="#326678" d="M-
 ${line('M-21 236H18M-3 202v-9','#264657',4)}${line('M-5 226H2','#ffe396',11)}
 </g>`)}
 </g>
+<g opacity=".8">
+${slide(1270,35)}
+${rep(2,j=>`<g transform="translate(${j*1270} 0)">${rep(7,i=>`<g transform="translate(${70+i*178} ${53+i*43%104}) scale(${.45+.14*(i%4)})">
+<path d="M-25 1Q-10 -9 0 4Q13 -9 25 1" fill="none" stroke="#285c71" stroke-width="3.4" stroke-linecap="round">
+<animate attributeName="d" values="M-25 1Q-10 -9 0 4Q13 -9 25 1;M-25 -10Q-10 -6 0 4Q12 -6 25 -10;M-25 1Q-10 -9 0 4Q13 -9 25 1" dur="${1.94+i*.19}s" repeatCount="indefinite"/></path></g>`)}</g>`)}
+</g>
 <rect y="365" width="1100" height="118" fill="url(#sea)"/>
 <path fill="#fff5bb" opacity=".6" d="M854 367h79l26 8-69 3 40 4-15 4 58 7-102 3-38-9 48-4-63-4 51-5z"/>
 ${waves(373,9,'#fffae4')}
@@ -69,6 +75,9 @@ ${waves(373,9,'#fffae4')}
 </g>
 <path d="M0 478Q94 435 175 472Q310 447 422 483Q640 427 795 475Q957 459 1100 447V525H0Z" fill="#618c59"/>
 <path d="M0 497Q94 460 176 499T354 492T514 493T747 502T906 482T1100 486V525H0Z" fill="#b5c765"/>
+<g>${slide(1160,6.4)}${rep(2,j=>`<g transform="translate(${j*1160} 0)">${rep(43,i=>`<g transform="translate(${i*27} ${499+(i*13)%6})">
+<path fill="${i%3?'#568558':'#497f53'}" d="M0 3q-4 -9 -12 -11q10 -1 13 7q1 -14 10 -18q-2 12 -6 22Z"/>
+${i%3?'':line('M2 2L1 -13','#417a50',2)+circle(1,-14,5,'#fff3cb')+circle(1,-14,2,'#f47d3c')}</g>`)}</g>`)}</g>
 <rect y="505" width="1100" height="145" fill="#dfac72"/><rect y="511" width="1100" height="139" fill="#f4d79e"/>
 <g>${slide(374,374*.8/(2*Math.PI*126))}${rep(5,i=>line('M'+(i*374-103)+' 621h186','#fff7d5',9))}</g>
 <g>${slide(935,2)}${rep(3,j=>`<g transform="translate(${j*935} 0)">${rep(18,i=>line('M'+(i*201%935)+' '+(527+i*17%80)+'h'+(12+i%5*14),'#e3b982',3))}</g>`)}</g>

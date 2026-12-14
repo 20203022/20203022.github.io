@@ -1,3 +1,5 @@
+import {capture} from '../showcase/capture.js'
+import {finishing} from '../trails/grade.js'
 import {newRun,prepare,advanceRun,goalOf,recovery,turnAssist,targetAngle} from './missions.js'
 import {buildCourse} from './course.js'
 import {inspectModel} from './models/inspect'
@@ -21,6 +23,8 @@ export function startWorld(canvas,id,report,assets){
  scene.userData.places=assets?.places
  let inspection=null
  const camera=new T.PerspectiveCamera(60,1,.085,960)
+ const fx=finishing(renderer,scene,camera,id)
+ try{if(localStorage.getItem('trails-quality')==='lite')fx.toggle(false)}catch{ /* Settings are optional. */ }
  const sprite=flareTexture()
  const stage={valley,neon,blue}[id](scene,sprite)
  const {s}=stage,initial={...s}
@@ -72,7 +76,7 @@ export function startWorld(canvas,id,report,assets){
    const challenge=run?{...run,records:[...scores],goal:p,
      delta:p?targetAngle(s,p,controls.yaw):0,
      range:p?Math.round(Math.hypot(p.x-s.x,p.z-s.z,diving?p.y-s.y:0)):0}:null
-   report({challenge,records:[...scores],detailed:!!assets,inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
+   report({quality:fx.enabled,hdAvailable:fx.supported,challenge,records:[...scores],detailed:!!assets,inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
     x:s.x,y:s.y,z:s.z,yaw:controls.yaw,pace:Math.round(Math.abs(s.pace)*3.6),
     progress:progress.amount,notice:message?.end>t?message.text:'',index:message?.i})
  }
@@ -145,6 +149,11 @@ export function startWorld(canvas,id,report,assets){
  }
  const end=e=>{if(e.pointerId===pointer?.id)pointer=null}
  function command(what,value){
+  if(what==='quality'){
+    fx.toggle(!fx.enabled)
+    try{localStorage.setItem('trails-quality',fx.enabled?'hd':'lite')}catch{ /* optional */ }
+    refresh=true;emit();return
+  }
    if(what==='sound'){
     try{
       audio??=soundscape(id)
@@ -170,13 +179,10 @@ export function startWorld(canvas,id,report,assets){
   if(what==='photo'){
     targets.forEach(({base})=>base.visible=false)
     if(inspection){inspection.draw();renderer.render(inspection.set,inspection.camera)}
-    else renderer.render(scene,camera)
-    canvas.toBlob(blob=>{
-      if(!blob)return
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob)
-      a.download=id+'-'+Date.now()+'.webp';a.click()
-      setTimeout(()=>URL.revokeObjectURL(a.href),5000)
-    },'image/webp',.94)
+    else fx.draw()
+    const resume=running
+    pause()
+    capture(canvas,id,resume?()=>action('continue'):null)
     refresh=true
     return
   }
@@ -245,7 +251,7 @@ export function startWorld(canvas,id,report,assets){
      base.visible=!run&&!found.includes(i)
      beam.visible=i===selected;top.rotation.y=t*1.4;top.position.y=.31*sin(t*2+i)
    })
-   renderer.render(scene,camera)
+   fx.draw()
  }
  function loop(now){
    const real=Math.max(0,(now-last)/1000)
@@ -281,6 +287,6 @@ export function startWorld(canvas,id,report,assets){
  return {command,dispose(){
    cancelAnimationFrame(frame);observe.disconnect();view.disconnect()
    listeners.forEach(([el,event,fn])=>el.removeEventListener(event,fn))
-   audio?.close();inspection?.dispose();scene.userData.studio.dispose();stage.dispose?.();dropScene(scene);sprite.dispose();renderer.dispose()
+   audio?.close();inspection?.dispose();scene.userData.studio.dispose();stage.dispose?.();dropScene(scene);sprite.dispose();fx.dispose();renderer.dispose()
  }}
 }

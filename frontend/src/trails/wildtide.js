@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {expedition,outerLand} from './archipelago.js'
 import {inside} from './atlas.js'
+import {tideLine,airParticles} from './elements.js'
+import {gatherTarget} from './guide.js'
 import {saddle,fernFloor} from './details.js'
 import {group,batch,random,TAU,sin,cos,clamp,part,glow} from '../worlds/craft.js'
 import {standard,block,rod,light} from '../worlds/models/tools.js'
@@ -147,6 +149,8 @@ export function create(ctx){
  models['limestone-boulder'].traverse(o=>{if(o.material)o.material.color.setHex(0xb0a89a)})
  const sun=sky(ctx,{shadow:34,far:254,color:0xb3dbdc,light:2.71})
  earth(ctx,290,249,land)
+ const surf=tideLine(scene,1460,land)
+ const pollen=airParticles(scene,{kind:'ember',count:475,range:38,height:21,span:.126,tint:'#ffd368',rate:-.19})
  const waves=ocean(scene,3300),plants=jungle(ctx)
  const dinos=[]
  function make(id,kind,size,x,z){
@@ -178,6 +182,7 @@ export function create(ctx){
  const flames=[]
  for(let j=0;j<9;j++)flames.push(part(camp,'cone',j%2?'#ff7125':'#ffcd4a',.32*cos(j),.62,.32*sin(j),.21,.99,.18,true))
  const fire=new T.PointLight('#ff7431',24,11);fire.position.y=1.23;camp.add(fire)
+ const highlight=gatherTarget(scene)
  const marker=beacon(scene,fog,0,0,0,'#ffdb71',.67)
  const base=group(scene,0,land(0,-57),-57)
  for(const d of [-1,1])rod(base,standard('#535a5a'),[1.6*d,0,0],[0,6,0],.112,.09)
@@ -248,6 +253,7 @@ export function create(ctx){
    marker.visible=!!goal&&!observer
    if(goal){marker.position.set(goal.x,land(goal.x,goal.z)+(goal===friend.pet.position?4.74:1.74)+.12*sin(t*3),goal.z);marker.rotation.y=t*2}
    if(!active&&t===0)marker.visible=false
+   highlight(active&&!s.riding&&!s.sailing&&!observer&&!interact&&nearest&&nearest.g.visible&&dist(nearest)<3.28?nearest:null,t,land)
    flames.forEach((f,k)=>{f.scale.y=.97+.45*sin(11*t+k)})
    fire.intensity=28+6*cos(t*9)
    const follow=1-Math.exp(-dt*5)
@@ -303,7 +309,7 @@ export function create(ctx){
    }else look(camera,s,1.78+.034*sin(t*13)*min(1,speed))
    if(active&&s.health<=0)finish(false,l('体力耗尽','Exhausted'),l('吃浆果，或回到营火附近恢复。','Eat berries or return to the campfire to recover.'))
    if(active&&s.riding&&!s.sailing&&dist(base.position)<6)finish(true,l('越过潮滩','Across the tide'),l('你和三角龙抵达了北岸信标。','You reached the northern beacon together.'))
-   sun.track(s.x,s.y,s.z);plants(t);waves(t)
+   sun.track(s.x,s.y,s.z);plants(t);waves(t);surf(t);pollen(dt,s.x,s.y-3,s.z)
  }
  function travel([x,z,, ,index]){
    s.x=x+(index===5?-9:index===6?9:0);s.z=z+(index?26:0);s.y=land(s.x,s.z)

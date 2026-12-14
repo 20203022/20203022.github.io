@@ -1,10 +1,14 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../context/useLanguage'
-import { ArticleRows, ContactBand, ProjectArt, ProjectGrid } from './Showcase'
+import {Notes} from '../showcase/FieldGuide'
+import { ArticleRows, ContactBand, ProjectGrid } from './Showcase'
 import { email, projects, notes, filterNotes, profile } from './content'
 import Icon from './Icon'
 
+const LiveStudy=lazy(()=>import('../showcase/LiveStudies').then(({Particles,TerrainStudy})=>({
+ default:({id})=>id==='particles'?<Particles showcase/>:<TerrainStudy/>
+})))
 const Studio=lazy(()=>import('../showcase/Studio'))
 
 export function Page({title, code, children, subtitle}) {
@@ -13,7 +17,7 @@ export function Page({title, code, children, subtitle}) {
 }
 export function Work(){
   const {lang}=useLanguage(),zh=lang==='zh'
-  return <><Page title={zh?'项目作品':'Projects'} code="WORK" subtitle={zh?'从个人网站到创意编程，查看项目细节、在线演示和源代码。':'From web development to creative coding. Explore live projects, implementation details and source code.'}>
+  return <><Page title={zh?'项目作品':'Projects'} code="WORK" subtitle={zh?'从海岛飞行到粒子动画，打开作品就能试玩、观看或动手调整。':'Fly across islands, explore animated landscapes or watch a short film.'}>
     <ProjectGrid/></Page><ContactBand/></>
 }
 export function Missing(){
@@ -25,12 +29,13 @@ export function Project(){
   const p=projects.find(a=>a.id===id)
   if(!p)return <Missing/>
   if(p.hint)return <Suspense fallback={<div className="wrap inner">…</div>}><Studio key={id} project={p}/></Suspense>
-  return <article className="wrap inner project-page">
+  return <article className="wrap inner project-page study-page">
     <Link className="more" to="/projects/"><Icon name="left" size={16}/>{zh?'全部项目':'All projects'}</Link>
     <section className="project-lead"><div><small className="eyeline">{p.type[n]}</small><h1>{p.title[n]}</h1><p>{p.summary[n]}</p>
-      <div className="actions">{p.href.startsWith('/')?<Link className="button primary" to={p.href}>{zh?'体验粒子实验室':'Open particle lab'}<Icon name="arrow"/></Link>:<a className="button primary" href={p.href} target="_blank" rel="noreferrer">{zh?'打开网站':'Live site'}<Icon name="external"/></a>}<a href={p.repo} className="button secondary" target="_blank" rel="noreferrer"><Icon name="github"/> GitHub</a></div>
-    </div><ProjectArt id={p.id}/></section>
-    <div className="detail-rows">{p.details.map((row,i)=><section key={row[1]}><small>0{i+1}</small><h2>{row[n]}</h2><p>{row[n+2]}</p></section>)}</div>
+      <div className="actions">{p.href.startsWith('/')?<Link className="button primary" to={p.href}>{p.id==='particles'?(zh?'体验粒子实验室':'Open particle lab'):(zh?'访问首页':'Visit homepage')}<Icon name="arrow"/></Link>:<a className="button primary" href={p.href} target="_blank" rel="noreferrer">{zh?'打开网站':'Live site'}<Icon name="external"/></a>}<a href={p.repo} className="button secondary" target="_blank" rel="noreferrer"><Icon name="github"/> GitHub</a></div>
+    </div></section>
+    <Suspense fallback={<p>…</p>}><LiveStudy id={id}/></Suspense>
+    <Notes project={p} n={n}/>
     <div className="project-links"><Link className="more" to={p.id==='particles'?'/blog/12/':'/blog/10/'}>{zh?'阅读项目笔记':'Read the case notes'} <Icon name="book"/></Link>
     <Link className="more" to={'/projects/'+projects[(projects.indexOf(p)+1)%projects.length].id+'/'}>{zh?'下一个项目':'Next project'}<Icon name="arrow"/></Link></div>
   </article>

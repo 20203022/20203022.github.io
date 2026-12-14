@@ -13,9 +13,9 @@ const hill = (t, c, w) => exp(-(((t-c)/w)**2))
 
 // The landscape is redrawn in logical coordinates. Shape, depth and grain are
 // computed locally, so the first frame also works offline and without WebGL.
-function paint(ctx,w,h,mode,dark,time,mouse) {
+function paint(ctx,w,h,mode,dark,time,mouse,study) {
   const small=w<760
-  const ox=small?0:w*.23, span=w-ox
+  const ox=small||study?0:w*.23, span=w-ox
   const [, ,hot,soft,rgb]=moods[mode]
   const sx=small?.66:.682, sy=small?.33:.345
   const sky=dark?'#0c1528':'#f8faff'
@@ -109,7 +109,7 @@ function paint(ctx,w,h,mode,dark,time,mouse) {
     ctx.quadraticCurveTo(a+l*.27,b-l*.48,a+l,b-l*k*1.52)
     ctx.lineWidth=1.1*s+.45;ctx.stroke()
   }
-  if(!small){
+  if(!small&&!study){
     ctx.fillStyle=grad(w*.16,0,w*.75,0,[[0,sky],[.29,sky],[.53,sky+'db'],[.84,sky+'00']])
     ctx.fillRect(0,0,w,h)
   }
@@ -117,7 +117,7 @@ function paint(ctx,w,h,mode,dark,time,mouse) {
   ctx.fillRect(0,0,w,h)
 }
 
-export default function Landscape(){
+export default function Landscape({study=false,pace=1}){
   const canvas=useRef(null)
   const {theme}=useTheme()
   const {lang}=useLanguage()
@@ -130,7 +130,7 @@ export default function Landscape(){
     if(!ctx)return
     let w,h,id,visible=true,last=0
     const mouse={x:0,y:0},target={x:0,y:0}
-    const draw=()=>paint(ctx,w,h,mode,theme==='dark',time.current,mouse)
+    const draw=()=>paint(ctx,w,h,mode,theme==='dark',time.current,mouse,study)
     const resize=()=>{
       const dpr=Math.min(2,window.devicePixelRatio||1)
       if(!el.clientWidth||!el.clientHeight)return
@@ -146,7 +146,7 @@ export default function Landscape(){
     const frame=now=>{
       if(!visible||paused||document.hidden)return
       if(now-last>39){
-        time.current+=Math.min((now-last)/1000,.07);last=now
+        time.current+=pace*Math.min((now-last)/1000,.07);last=now
         mouse.x+=(target.x-mouse.x)*.07;mouse.y+=(target.y-mouse.y)*.07
         draw()
       }
@@ -159,7 +159,7 @@ export default function Landscape(){
     window.addEventListener('pointermove',move)
     document.addEventListener('visibilitychange',restart)
     return ()=>{cancelAnimationFrame(id);observer.disconnect();intersect.disconnect();window.removeEventListener('pointermove',move);document.removeEventListener('visibilitychange',restart)}
-  },[mode,paused,theme])
+  },[mode,paused,theme,study,pace])
   return <><canvas className="scenery" aria-hidden="true" ref={canvas}/>
     <div className="scene-switch">
       <button onClick={()=>setPaused(!paused)} aria-label={paused?(zh?'播放动画':'Play motion'):(zh?'暂停动画':'Pause motion')}><Icon name={paused?'play':'pause'}/></button>

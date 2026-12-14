@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useLanguage } from '../context/useLanguage'
-import ParticleNetwork from '../components/ParticleNetwork'
+import {Particles} from '../showcase/LiveStudies'
 import { engines } from './engines'
 import Icon from './Icon'
 import { Heading } from './Showcase'
@@ -114,17 +114,6 @@ function Stage({piece}){
     </div>
     {synth&&<div className="keys">{[...'CDEFGABC'].map((k,i)=><button key={i} data-tone={i} aria-pressed={note===i} className={note===i?'played':''}>{k}<small>{keys[i].toUpperCase()}</small></button>)}</div>}
   </div><div className="legend"><p>{error?(zh?'浏览器不支持音频播放。':'Audio unavailable.'):piece.tip[zh?0:1]}</p><Link className="more" to={'/blog/'+piece.article+'/'}>{zh?'阅读实现笔记':'Read the notes'} <Icon name="arrow" size={16}/></Link></div></>
-}
-
-function Particles(){
-  const {lang}=useLanguage(),zh=lang==='zh'
-  const [mode,change]=useState(0),[paused,pause]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
-  return <div className="particle-stage"><ParticleNetwork mode={mode} paused={paused}/>
-    <div className="stage-controls"><button aria-label={zh?'上一种':'Previous'} onClick={()=>change((mode+21)%22)}><Icon name="left"/></button>
-    <span>{mode+1} / 22</span>
-    <button aria-label={zh?'下一种':'Next'} onClick={()=>change((mode+1)%22)}><Icon name="right"/></button>
-    <button onClick={()=>pause(!paused)}>{paused?(zh?'播放':'Play'):(zh?'暂停':'Pause')}</button></div>
-  </div>
 }
 
 export default function Lab(){

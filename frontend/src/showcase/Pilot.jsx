@@ -6,7 +6,7 @@ import Icon from '../portfolio/Icon'
 export default function Pilot(){
  const zh=useLanguage().lang==='zh'
  const canvas=useRef(null),arrow=useRef(null),game=useRef(null)
- const [hud,set]=useState(newFlight),[best,save]=useState(()=>Number(localStorage.getItem('sky:best'))||0)
+ const [hud,set]=useState(newFlight),[best,save]=useState(()=>{try{return Number(localStorage.getItem('sky:best'))||0}catch{return 0}})
  useEffect(()=>{
    const engine=createFlight(canvas.current,set,arrow.current)
    game.current=engine
@@ -21,12 +21,15 @@ export default function Pilot(){
  }
  const playing=hud.phase==='flight',done=hud.phase==='done',paused=hud.phase==='pause'
  useEffect(()=>{
-   if(done)localStorage.setItem('sky:best',String(Math.max(best,hud.score)))
+   if(done)try{localStorage.setItem('sky:best',String(Math.max(best,hud.score)))}catch{ /* Storage is optional. */ }
  },[done,best,hud.score])
  const area=Math.min(2,Math.floor(hud.next/6))
  const stage=zh?['晴空海岸','金色海峡','暮光群岛'][area]:['Clear coast','Gold strait','Dusk islands'][area]
  return <div className="pilot">
    <canvas ref={canvas} tabIndex={-1} aria-label={zh?'水上飞机飞行航线':'Flight course'}/>
+   <button className="pilot-photo" aria-label={zh?'保存飞行画面':'Save frame'} onClick={()=>run('photo')}>
+     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/></svg>
+   </button>
    <span ref={arrow} className="gate-distance" hidden/>
    {playing?<><div className="hud">
     <div><small>{stage} / {hud.next} · 18</small><b>{hud.score.toString().padStart(5,'0')}</b></div>

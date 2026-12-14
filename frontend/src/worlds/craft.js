@@ -1,3 +1,4 @@
+import {airParticles} from '../trails/elements.js'
 import * as T from 'three'
 export const { PI, abs, sin, cos, sqrt, hypot, max, min, exp, floor }=Math
 export const TAU=2*PI
@@ -91,20 +92,8 @@ export function atmosphere(scene,top,base,azimuth,night=false){
  scene.add(sky);return sky
 }
 export function weather(scene,count,color,width,height,size,fall){
- const gen=random(233),vertices=new Float32Array(count*3)
- for(let i=0;i<count;i++)vertices.set([(gen()-.5)*width,gen()*height,(gen()-.5)*width],3*i)
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(vertices,3))
- const mat=new T.PointsMaterial({color,transparent:true,opacity:.68,size,depthWrite:false})
- const drops=new T.Points(g,mat);scene.add(drops)
- return (dt,x,y,z)=>{
-   drops.position.set(x,y,z)
-   for(let i=1;i<vertices.length;i+=3){
-    vertices[i]-=fall*dt
-    if(vertices[i]<0)vertices[i]+=height
-    if(vertices[i]>height)vertices[i]-=height
-   }
-   g.attributes.position.needsUpdate=true
- }
+ const kind=fall<0?'bubble':fall>3?'rain':'petal'
+ return airParticles(scene,{kind,count,tint:color,range:width,height,span:kind==='rain'?.57:size*1.53,rate:fall})
 }
 export function flareTexture(){
  const c=document.createElement('canvas');c.width=c.height=128

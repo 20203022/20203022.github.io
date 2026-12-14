@@ -61,6 +61,10 @@ vec3 metal(vec3 p,vec3 ray,int mat){
  float ang=a+spec;
  float brushing=sin(ang*2.+r*.4)*.5+.5;
  float groove=sin(r*920.)*.035+sin(r*1234.)*.018;
+ float grainLine=hash(vec2(floor(r*1016.),floor(a*3.)))-.5;
+ if(mat==3||mat==8){
+   n=normalize(n+vec3(dir,0.)*(.32*groove+.031*grainLine));
+ }
  float grit=hash(floor(vec2(a*230.,z*1040.)))-.5;
  vec3 albedo=vec3(.14,.156,.176);
  float refl=.36,rough=.5;
@@ -82,12 +86,16 @@ vec3 metal(vec3 p,vec3 ray,int mat){
    float displacement=sin(r*76.-t*12.)*.08*punch;
    n=normalize(n+vec3(-k,0)*hole*(1.-hole)*2.4+vec3(dir,0)*displacement);
    albedo=(day?vec3(.27,.255,.23):vec3(.092,.104,.13))*mix(.04,1.,hole)*grain;
-   refl=.14*hole;rough=hole;
+   float lip=smoothstep(.235,.291,length(k))*(1.-smoothstep(.294,.376,length(k)));
+   albedo+=lip*vec3(.024,.032,.046)*(.5-.5*k.y);
+   refl=.14*hole+lip*.124;rough=hole;
  }
  if(mat==9){
    float coil=smoothstep(.48,.5,r)*(1.-smoothstep(.89,.91,r));
    float slots=smoothstep(.1,.28,cos(24.*a));
    albedo=mix(vec3(.075),vec3(.55,.204,.035)*(.68+.26*sin(254.*r)),coil*slots);
+   float bands=pow(.5+.5*cos(342.*r),8.);
+   albedo=mix(albedo,vec3(.98,.44,.17),.26*bands*coil*slots);
    refl=.13+coil*.21*slots;
    if(r<.26||abs(r-.36)<.02)albedo=vec3(.54,.30,.15);
  }
@@ -212,7 +220,7 @@ void main(){
  col/=float(samples);
  col=pow(clamp((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14),0.,1.),vec3(.4545));
  col*=1.-.44*dot(uv-.5,uv-.5);
- col+=.016*(hash(gl_FragCoord.xy+fract(t)*20.)-.5);
+ col+=.009*(hash(gl_FragCoord.xy+fract(t)*20.)-.5);
  col*=smoothstep(0.,1.,t)*(1.-smoothstep(29.42,30.,t));
  frag=vec4(col,1.);
 }

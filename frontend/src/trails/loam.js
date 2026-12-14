@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {clamp,random,atmosphere,batch,group} from '../worlds/craft.js'
+import {clamp,random,batch,group} from '../worlds/craft.js'
 import {texture} from '../worlds/models/tools.js'
 import {sky,aim,walk,look,ocean,beacon,heading} from './nature.js'
 
@@ -105,12 +105,17 @@ function tiles(){
      let value=.71+rng()*.47
      if(i===2)value*=.84+.27*sin(floor(x/2)*2)
      if(i===3&&(y%8===0||(x+floor(y/8)*6)%13===0))value*=.67
+     if(i===8||i===4)value*=.81+.19*sin(x*.63+y*1.13)+.23*rng()
+     if(i===7)value*=y%4===0?.59:x%5===0?.74:1.07
+     if(i===11)value*=y<2||y>13||x===0||x===15?.52:abs(sin((x+y)*.34))>.82?1.5:1.
+     if(i===1||i===10)value*=y%6===0||(x+floor(y/6)*4)%9===0?.64:1
+     if(i===0)value*=.97+.11*sin(.75*x)*cos(y*.91)
      if(i===5)value*=abs(x-7.5)+abs(y-7.5)<6?2.6:.65
      c.fillStyle='#'+new T.Color(i===13?tones[y<3+sin(x)*1.51?0:6]:tones[i]).multiplyScalar(value).getHexString()
      c.fillRect(i*16+x,y,1,1)
    }
  })
- tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestMipmapLinearFilter
+ tex.anisotropy=8;tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestMipmapLinearFilter
  return tex
 }
 export function hitBlock(world,eye,dir){
@@ -124,10 +129,20 @@ export function hitBlock(world,eye,dir){
 }
 export function create(ctx){
  const {scene,camera,inputs:i,ping,finish,l,fog}=ctx
- const light=sky(ctx,{far:136,color:0xc2e4f9})
- const bg=atmosphere(scene,0x3187cf,0xffe2ae,[-.39,.54,-1])
+ const light=sky(ctx,{far:198,color:0xc6cdce,light:4.27})
+ scene.background=scene.environment=ctx.models.sunset
+ scene.backgroundIntensity=.208;scene.environmentIntensity=.173
+ scene.backgroundRotation.y=scene.environmentRotation.y=2.81
  const water=ocean(scene,6400)
- const blocks=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({map:tiles(),vertexColors:true}))
+ const blocks=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({map:tiles(),vertexColors:true,roughness:.91}))
+ blocks.material.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+     #include <emissivemap_fragment>
+     float tile=floor(vMapUv.x*15.);
+     if(tile==9.||tile==11.)totalEmissiveRadiance+=diffuseColor.rgb*(tile==9.?.76:.23);
+     if(tile==8.||tile==4.)totalEmissiveRadiance+=diffuseColor.rgb*.12;
+   `)
+ }
  const tool=builder(scene,camera,blocks.material)
  const frontier=landscape(scene,blocks.material,geometry)
  scene.add(blocks);blocks.castShadow=blocks.receiveShadow=true
@@ -135,13 +150,7 @@ export function create(ctx){
  scene.add(outline)
  const motes=airParticles(scene,{kind:'petal',count:290,range:39,height:19,span:.13,tint:'#ffb6c1',rate:.85})
  const marker=beacon(scene,fog,.5,20.6,-11.5,'#ffdc62',2)
- const cloud=group(scene),{add,finish:seal}=batch(cloud),rnd=random(337)
- for(let k=0;k<56;k++){
-   const x=rnd()*160-80,z=rnd()*160-80,y=22+rnd()*19
-   for(let j=0;j<4;j++)add('box','#fffaff',x+rnd()*8,y+rnd()*1.8,z+rnd()*5,6+8*rnd(),2,4,0,0,0,true)
- }
- seal()
- const lantern=new T.PointLight(0xffab42,0,18)
+ const lantern=new T.PointLight(0xffae49,0,18)
  lantern.position.set(.5,11,-8.86);scene.add(lantern)
  const wheel=group(scene,-13,9, -6.8),parts=batch(wheel)
  for(let d=0;d<4;d++){
@@ -271,10 +280,10 @@ export function create(ctx){
      }else ping(l('风灯与基岩受到保护','Protected lantern or bedrock'),false)
    }
    if(dirty&&t-since>.6){save();since=t}
-   lantern.intensity=win?113+18*sin(3*t):0
+   lantern.intensity=win?125+18*sin(3*t):19+2*sin(2*t)
    marker.rotation.y=t
    marker.scale.setScalar(win?4:2);marker.position.y=20.6+.25*sin(t*2)
-   wheel.rotation.z=.47+t*.54;cloud.position.set(s.x*.97+sin(.03*t)*4,max(0,s.y-14),s.z*.97)
+   wheel.rotation.z=.47+t*.54
    flock.forEach((g,j)=>{
      const angle=t*.26+j*2.46
      const x=(j%2?4:-5)+cos(angle)*.69,z=-8-j*.74+sin(angle)
@@ -283,7 +292,7 @@ export function create(ctx){
      g.position.set(x,y+.041*abs(sin(t*3+j)),z);g.rotation.y=-angle
    })
    motes(dt,s.x,s.y-4,s.z)
-   tool.draw(s,chosen,dt,t,i.x||i.z,active);light.track(s.x,s.y,s.z);bg.position.copy(camera.position);water(t)
+   tool.draw(s,chosen,dt,t,i.x||i.z,active);light.track(s.x,s.y,s.z);water(t)
  }
  function travel([x,z,,,type]){
     Object.assign(s,{x:x+.5,z:z+25.5,y:type===3?21:19,yaw:0,pitch:type===3?-.15:-.312,vy:0})

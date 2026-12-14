@@ -1,6 +1,7 @@
 import {hillside} from './places.js'
 import {flight,skyway} from './missions.js'
 import {trailPair} from '../trails/elements.js'
+import {detail} from '../trails/materials.js'
 import {grove,trail,mountain} from './models/grove.js'
 import {blossom} from './models/scenery.js'
 import {wanderer} from './models/rig.js'
@@ -118,6 +119,7 @@ export function valley(scene,map){
    return tint
  })
  trail(ground.material)
+ detail(ground.material,scene.userData.materials,'woodland',[140,140],[2.8,3.3,5.1])
  const water=part(scene,'flat','#57acb7',0,-6.15,0,650,650,1)
  water.rotation.x=-PI/2;water.material.roughness=.21;water.castShadow=false
  const current={value:0}

@@ -5,7 +5,8 @@ import {boulevard,commuter} from './models/scenery.js'
 import {grandTourer} from './models/premium.js'
 import {coupe} from './models/coupe.js'
 import * as T from 'three'
-import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
+import {wetStreet,facades} from '../trails/street.js'
+import {shadowDisc} from './craft.js'
 import {batch,glow,weather,atmosphere,PI,exp,random,sin,cos,floor,smoothTurn} from './craft.js'
 
 const cyan='#28f6ff',pink='#ff328b',orange='#ffae38'
@@ -26,27 +27,9 @@ export function neon(scene,map){
  scene.add(new T.HemisphereLight(0xd6caff,0x8968c3,1.25))
  const light=new T.DirectionalLight(0x8fc2ff,1.6)
  light.position.set(8,24,5);scene.add(light)
- const shader=Reflector.ReflectorShader
- const street=new Reflector(new T.PlaneGeometry(820,820),{textureWidth:640,textureHeight:384,multisample:0,shader:{...shader,
-  vertexShader:shader.vertexShader.replace('varying vec4 vUv;','varying vec4 vUv; varying vec2 street;').replace('vUv = textureMatrix','street=position.xy; vUv = textureMatrix'),
-  fragmentShader:shader.fragmentShader.replace('varying vec4 vUv;',`varying vec4 vUv; varying vec2 street;
-  float hash(vec2 p){return fract(sin(dot(p,vec2(17.4,47.83)))*986.113);}
-  `).replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
-    float grit=hash(floor(street*vec2(19.,62.)));
-    vec2 uv=vUv.xy/vUv.w+vec2(.003,.023)*(grit-.5);
-    vec3 shine=texture2D(tDiffuse,uv).rgb;
-    shine+=texture2D(tDiffuse,uv+vec2(.001,.018)).rgb;
-    shine+=texture2D(tDiffuse,uv-vec2(.001,.018)).rgb;
-    vec2 lane=abs(mod(street+32.,64.)-32.);
-    float edge=min(lane.x,lane.y);
-    float dash=max(lane.x,lane.y);
-    float line=step(abs(edge-5.2),.08)*step(13.,dash)*step(3.,mod(dash,7.));
-    line+=step(abs(edge-.18),.066)*step(11.,dash);
-    float crosswalk=step(abs(dash-12.),1.)*step(edge,9.)*step(.68,mod(edge,1.33));
-    vec3 asphalt=vec3(.011,.016,.039)+.021*grit+line*vec3(.48,.34,.17)+.26*crosswalk;
-  `).replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(asphalt+shine*(.084+.066*grit),1.)')
- }})
- street.rotation.x=-PI/2;scene.add(street)
+ const street=wetStreet(scene,scene.userData.materials)
+ const contact=shadowDisc(scene,map,4.2,7.3)
+ contact.material.opacity=.92
  const words=['午夜电台','NIGHT  /  08','月光市场','雨 巷','CITY LOOP','空中花园','风驰','NEON','不夜城']
  for(let i=-4;i<=3;i++)for(let j=-4;j<=3;j++){
   const x=32+64*i,z=32+64*j
@@ -109,10 +92,14 @@ export function neon(scene,map){
  const ambient=new T.PointLight(0xf8b986,44,14);scene.add(ambient)
  const vapour=lowMist(scene,map,[[-8,.14,9],[8,.22,-13],[-7,.07,-33],[6,.08,-33],[21,.26,-57],[57,.23,14],[113,.23,71]],'#baacef',7.9)
  const jets=trailPair(scene,{length:17,width:.17,color:'#ff456d',water:true})
+ facades(scene,scene.userData.materials?.cement)
  const rain=weather(scene,1200,'#aaebff',35,19,.051,19)
  const s={x:0,z:27,y:0,face:0,steer:0,pace:0,heading:0}
  return {sky,s,radius:204,ground:()=>0,dispose:()=>street.dispose(),update(dt,i,cam,t){
    drive(s,i,dt)
+   street.material.uniforms.clock.value=t
+   street.material.uniforms.vehicle.value.set(s.x,s.z,sin(s.face),-cos(s.face))
+   contact.position.set(s.x,.009,s.z);contact.rotation.z=-s.face
    traffic.forEach((g,j)=>{
      const dir=j%2===1?-1:1
      g.position.set(dir*((t*(8+j%6)+j*81.82)%440-220),0,(j%7-3)*64+dir*3.65)

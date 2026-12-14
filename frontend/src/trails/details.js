@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {batch,group,cos,sin,TAU,random} from '../worlds/craft.js'
+import {detail} from './materials.js'
+import {batch,group,cos,sin,random} from '../worlds/craft.js'
 import {standard,ell,block,line,texture,light,join} from '../worlds/models/tools.js'
 import {place} from './nature.js'
 
@@ -34,32 +35,7 @@ export function saddle(scene,model){
  })
  return g
 }
-export function fernFloor(scene,land){
- const seed=random(931),p=[],col=[]
- for(let i=0;i<8600;i++){
-   const x=seed()*87-28,z=seed()*115-76,y=land(x,z)
-   if(y<1.59||y>14)continue
-   const base=.21+seed()**2*.67
-   for(let j=0;j<6;j++){
-     const a=seed()*TAU,w=.023+seed()*.047,k=cos(a),f=sin(a),r=base*(.64+.36*seed())
-     const ax=.37*r*k,az=.37*r*f
-     const a1=[x-w*f,y-.09,z+w*k],a2=[x+w*f,y-.09,z-w*k],
-       b1=[x+ax-w*f,y+.52*r,z+az+w*k],b2=[x+ax+w*f,y+.52*r,z+az-w*k],end=[x+ax*2.7,y+.66*r,z+az*2.7]
-     const c=new T.Color(seed()>.5?'#698d35':'#427c38')
-     for(const point of [a1,a2,b1,b1,a2,b2,b1,b2,end]){
-       p.push(...point)
-       const grade=point===end?1.64:point[1]<y?.36:1
-       col.push(grade*c.r,grade*c.g,grade*c.b)
-     }
-   }
- }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals()
- const grass=new T.Mesh(geo,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}))
- grass.receiveShadow=true;scene.add(grass)
-}
-
-export function settlement(scene,base,elevation){
+export function settlement(scene,base,elevation,models){
  const r=random(base+567),{add,finish}=batch(scene)
  for(let sector=0;sector<5;sector++){
    const x0=[228,-246,730,-531,227][sector],z0=[-208,235,58,-572,361][sector]+base
@@ -81,9 +57,10 @@ export function settlement(scene,base,elevation){
  }
  for(let n=0;n<310;n++){
    const x=86+83*r(),z=base+810*(r()-.5)
+   if(sin(z*.05+x*.031)+cos(.017*z)<-.21)continue
    const a=3.56+r()*5.1
    add('column','#655342',x,12+a*.33,z,.28,a*.66,.28)
-   add('crown',n%2?'#4c6930':'#506d44',x,12+a*.78,z,a*.45,a*.53,a*.38)
+   for(let k=0;k<3;k++)add('crown',n%2?'#4c6531':'#445b38',x+cos(k*2.1)*a*.16,12+a*(.59+.137*k),z+sin(k*2.1)*a*.18,a*.31,a*.39,a*.29,n*.31)
  }
  finish()
  const asphalt=texture(512,512,c=>{
@@ -97,6 +74,7 @@ export function settlement(scene,base,elevation){
  })
  asphalt.repeat.set(4,68)
  const pad=new T.Mesh(new T.PlaneGeometry(50,901),new T.MeshStandardMaterial({map:asphalt,roughness:.83}))
+ detail(pad.material,models,'asphalt',[8,144],[12,15,21])
  pad.position.set(0,12.346,base);pad.rotation.x=-Math.PI/2;pad.receiveShadow=true;scene.add(pad)
 }
 export function radios(deck,frame,metal){

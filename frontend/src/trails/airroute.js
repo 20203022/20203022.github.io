@@ -1,9 +1,10 @@
 import * as T from 'three'
+import {powerplant,stands} from './aviation.js'
 import {airspace,outerHeight,polar,setFlight} from './range.js'
 import {meridianLights} from '../showcase/flyby.js'
 import {atlas,inside} from './atlas.js'
 import {settlement,radios} from './details.js'
-import {batch,group,random,TAU,sin,cos,PI,clamp,damp} from '../worlds/craft.js'
+import {batch,group,TAU,sin,cos,PI,clamp,damp} from '../worlds/craft.js'
 import {texture,block,rod,ring,standard,join,light} from '../worlds/models/tools.js'
 import {sky,earth,ocean,place,heading,sign} from './nature.js'
 
@@ -20,8 +21,11 @@ export function elevation(x,z){
  for(const [a,b,r,h]of [[-985,-1158,650,385],[960,-1343,646,463],[634,-2071,412,192],[-763,-2653,534,219],[1190,-3550,921,419],[-1576,-380,1100,562],[-2314,-2241,1126,754],[2060,-952,1356,714],[-1272,-4560,896,564],[354,-5060,724,427],[-1200,1464,836,298]]){
    const d=hypot(x-a,z-b)/r
    if(d<1.21){
-     const rock=.935+.055*sin(.014*x+.006*z)+.096*sin(.017*z)*cos(.016*x)+.042*sin(.06*z+x*.037)
-     value=max(value,h*((1.03-d)*rock+.032*sin(.023*z)+.029*cos(.012*x))-.029*h)
+     const u=.009*x+.71*cos(.012*z),v=.012*z+.81*sin(.013*x)
+     const spine=abs(sin(u*1.6+.86*v)+.62*cos(1.7*v-u*.7))
+     const ravine=abs(cos(3.4*u+1.77*v)+.46*sin(4.9*v-2.7*u))
+     const rock=1.04-.134*spine-.059*ravine+.033*cos(u*5.1)*sin(v*4.9)
+     value=max(value,h*((1.03-d)*(.97+Math.min(1,.38+d*2.6)*(rock-.97))+.032*sin(.023*z)+.029*cos(.012*x)+.011*sin(u*5.-4.2*v))-.029*h)
    }
  }
  return value
@@ -94,7 +98,7 @@ export function fly(s,i,dt){
 
 function airport(scene,models,z,id,land=elevation){
  const {add,finish}=batch(scene)
- settlement(scene,z,land)
+ settlement(scene,z,land,models)
  const y=ground+.21
  add('box','#30393e',0,y,z,50,.26,901)
  add('box','#647071',-95,y-.041,z,140,.18,501)
@@ -141,7 +145,7 @@ function panel(cam){
    rod(deck,metal,[d*.67,-.45,-.75],[d*.74,.56,-.653],.017)
  }
  block(deck,frame,0,.58,-.679,1.78,.104,.117,.04)
- const needles=[]
+ const needles=[],gauges=group(deck)
  for(let j=-2;j<=2;j++){
    const dial=texture(256,256,c=>{
      c.fillStyle='#101a22';c.fillRect(0,0,256,256)
@@ -155,15 +159,18 @@ function panel(cam){
    })
    const x=j*.178
    const face=new T.Mesh(new T.CircleGeometry(.075,42),new T.MeshBasicMaterial({map:dial}))
-   face.position.set(x,-.351,-.512);deck.add(face)
-   ring(deck,metal,x,-.351,-.511,.078,.004)
-   const pin=group(deck,x,-.351,-.503)
+   face.position.set(x,-.351,-.512);gauges.add(face)
+   ring(gauges,metal,x,-.351,-.511,.078,.004)
+   const pin=group(gauges,x,-.351,-.503)
    block(pin,light(0xff7952),0,.027,0,.003,.069,.003);needles.push(pin)
  }
  const avionics=radios(deck,frame,metal)
- join(deck)
+ join(gauges);join(deck)
  return (s,t,plan)=>{
    avionics(s,t,plan)
+   const fit=Math.min(1,cam.aspect*1.04)
+   gauges.scale.set(fit,fit,1)
+   gauges.position.y=-.351*(1-fit)
    deck.visible=s.cockpit
    deck.position.y=.054
    deck.position.z=-.102
@@ -174,22 +181,16 @@ function panel(cam){
 
 export function create(ctx){
  const {scene,camera,models,inputs:i,l,ping,finish}=ctx
- const sun=sky(ctx,{far:6700,shadow:95,color:0xb0ced9,light:2.05})
+ const sun=sky(ctx,{far:4760,shadow:88,color:0xa3b9cb,light:2.93})
  scene.add(camera)
  const waves=ocean(scene,96500)
  const stream=airspace(ctx,airport)
- earth(ctx,7400,438,elevation,-1700)
- const {add,finish:seal}=batch(scene),rnd=random(441)
- for(let j=0;j<5000;j++){
-   const x=rnd()*3800-1900,z=-rnd()*4400
-   const h=elevation(x,z)
-   if(h<15||h>195||abs(x)<180)continue
-   add('crown',j%2?'#375736':'#284736',x,h+3,z,4.1,6,4.1)
- }
- seal()
+ earth(ctx,7400,553,elevation,-1700)
+ stands(scene,elevation)
  airport(scene,models,0,'HARBOR');airport(scene,models,-3450,'NORTH')
  const plane=place(scene,models['single-engine-propeller-plane'],0,ground+.35,288,11.3,'x',PI)
  plane.rotation.order='YXZ'
+ const spin=powerplant(plane)
  const streaks=meridianLights(scene,plane)
  const instruments=panel(camera)
  const gates=polar.map(([x,z,y])=>{
@@ -221,7 +222,7 @@ export function create(ctx){
    plane.visible=!s.cockpit
    plane.position.set(s.x,s.y+.37,s.z)
    plane.rotation.set(-s.pitch,PI-s.heading,-s.roll,'YXZ')
-   instruments(s,t,plan);streaks(s,t)
+   spin(s,dt);instruments(s,t,plan);streaks(s,t)
    s.pan=clamp((s.pan||0)+i.dx*.0049,-PI,PI)
    s.tilt=clamp((s.tilt||0)+i.dy*.003,-.136,.79)
    if(i.tap('KeyR'))s.pan=s.tilt=0

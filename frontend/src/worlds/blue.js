@@ -4,6 +4,7 @@ import {reef} from './places.js'
 import {nautilus} from './models/nautilus.js'
 import {seaGarden} from './models/scenery.js'
 import {ecosystem} from './models/life.js'
+import {detail} from '../trails/materials.js'
 import * as T from 'three'
 import {part,group,glow,terrain,weather,batch,random,sin,cos,PI,TAU,min,abs,clamp,damp,smoothTurn} from './craft.js'
 const bottom=(x,z)=>-24+5*sin(x*.051)+3.2*cos(z*.069)+1.2*sin(z*.13+x*.14)
@@ -38,9 +39,11 @@ export function blue(scene,map){
     vec2 v=bed.xz*.43;
     for(int i=1;i<5;i++){float f=float(i);v+=sin(v.yx*f+seaClock*.61)/f;}
     float beam=pow(max(.0,cos(v.x+v.y)),23.);
-    diffuseColor.rgb*=.77+.81*beam;
+    float below=clamp(-bed.y*.046,0.,1.);
+    diffuseColor.rgb*=mix(vec3(.93,1.,1.),vec3(.24,.64,.81),below)*(.81+.86*beam);
    `)
  }
+ detail(sand,scene.userData.materials,'beach',[135,135],[3.6,4.6,7])
  terrain(scene,620,210,bottom,(x,z)=>new T.Color('#7dcac4').multiplyScalar(.58+.21*sin(x*.65+z)+r()*.25),sand)
  const roots=[]
  for(let i=0;i<1300;i++){

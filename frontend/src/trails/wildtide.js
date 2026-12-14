@@ -3,7 +3,9 @@ import {expedition,outerLand} from './archipelago.js'
 import {inside} from './atlas.js'
 import {tideLine,airParticles} from './elements.js'
 import {gatherTarget} from './guide.js'
-import {saddle,fernFloor} from './details.js'
+import {thicket,weathering} from './thicket.js'
+import {meadow,groundShade} from './meadow.js'
+import {saddle} from './details.js'
 import {group,batch,random,TAU,sin,cos,clamp,part,glow} from '../worlds/craft.js'
 import {standard,block,rod,light} from '../worlds/models/tools.js'
 import {aim,look,walk,place,heading,beacon,ocean,earth,sky} from './nature.js'
@@ -16,7 +18,9 @@ export function land(x,z){
  const swells=sin(x*.132+z*.034)*1.1+cos(z*.17)*.62+.36*sin(x*.42)*cos(z*.36)
  const shelf=min(4.5,6.4-.067*r+1.1*sin(z*.092)+.51*sin(x*.178))
  const beach=2.84+.19*x+sin(z*.141)+.24*swells
- const cone=max(0,48-d*1.36)*(1+.054*sin(12*atan2(x+43,z+81)))-18*exp(-d*d/18)
+ const a=atan2(x+43,z+81)
+ const flutes=.083*sin(8*a+.11*d)+.052*cos(17*a-d*.06)+.024*sin(29*a+d*.26)
+ const cone=max(0,48-d*(1.36+flutes*1.75))*(1+.055*sin(.64*x)*cos(.56*z))-18*exp(-d*d/18)
  return max(-9,min(shelf+.64*swells,beach)+cone+max(0,8-.44*hypot(37-x,z+18)))
 }
 
@@ -85,9 +89,9 @@ function jungle(ctx){
    tuft.traverse(o=>{if(o.isMesh)o.castShadow=false})
  }
  const centers=[]
- for(let i=0;i<114;i++){
+ for(let i=0;i<193;i++){
    const x=r()*142-68,z=r()*167-91,h=land(x,z)
-   if(h<.59||h>10||abs(x)<6||hypot(x,z-22)<12||hypot(x,z+57)<8)continue
+   if(h<.59||h>10||abs(x)<6||hypot(x+8,z-3)<4||hypot(x,z-22)<12||hypot(x,z+57)<8)continue
    centers.push([x,z,h])
  }
  const original=palm.getObjectByProperty('isMesh',true)
@@ -109,7 +113,7 @@ function jungle(ctx){
      dummy.rotation.set(.07*r(),r()*TAU,.17*(r()-.5));dummy.scale.setScalar(s);dummy.updateMatrix()
      mesh.setMatrixAt(j,dummy.matrix.clone().multiply(original.matrixWorld))
    })
-   mesh.receiveShadow=true;scene.add(mesh)
+   mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
  }
  for(let i=0;i<740;i++){
    const x=r()*162-78,z=r()*179-91,h=land(x,z)
@@ -117,29 +121,24 @@ function jungle(ctx){
    const s=(.07+r()**5*1.57)*(h>15?2:1)
    add('stone',i%3?'#68645a':'#8b7866',x,h-.19*s,z,s,s*.73,s*.88,i,r()*.36,r()*.27)
  }
- fernFloor(scene,land)
- for(let j=0;j<8;j++){
-   const a=j*2.3
-   for(let n=0;n<15;n++){
-     const rad=4.3+n*1.14,theta=a+.036*sin(n*1.5)
-     const x=-43+rad*cos(theta),z=-81+rad*sin(theta)
-     add('stone','#f96529',x,land(x,z)+.02,z,.42,1.06,.56,theta,0,0,true)
-   }
- }
+ const grass=meadow(scene,land)
  finish()
  const haze=[]
  for(let j=0;j<28;j++){
    const p=glow(scene,fog,'#eed2c0',-43,45,-81,26,29,.118)
    haze.push(p)
  }
- return t=>haze.forEach((o,i)=>{
-   const y=(t*4.1+i*3)%62
-   o.position.set(-43+.46*y+sin(y*.33+i)*2,40+y,-81+cos(i)*3)
-   o.material.opacity=.12*(1-y/62)
- })
+ return t=>{
+   grass(t)
+   haze.forEach((o,i)=>{
+     const y=(t*4.1+i*3)%62
+     o.position.set(-43+.46*y+sin(y*.33+i)*2,40+y,-81+cos(i)*3)
+     o.material.opacity=.12*(1-y/62)
+   })
+ }
 }
 function supplies(parent,models,type,x,z,idx){
- const names={wood:'fallen-tree-log',fruit:'blueberry-bush',stone:'limestone-boulder'}
+ const names={wood:'fallen-tree-log',fruit:'berries'+idx%3,stone:'limestone-boulder'}
  const g=place(parent,models[names[type]],x,land(x,z)-(type==='stone'?.39:type==='wood'?.254:.22),z,type==='stone'?1.16:type==='wood'?1.86:1.54,'x',idx*.73)
  return {type,x,z,g,idx,ready:0}
 }
@@ -147,16 +146,20 @@ function supplies(parent,models,type,x,z,idx){
 export function create(ctx){
  const {scene,models,camera,inputs:i,ping,finish,l,fog}=ctx
  models['limestone-boulder'].traverse(o=>{if(o.material)o.material.color.setHex(0xb0a89a)})
- const sun=sky(ctx,{shadow:34,far:254,color:0xb3dbdc,light:2.71})
- earth(ctx,290,249,land)
+ weathering(models['limestone-boulder'],models.basalt)
+ weathering(models['fallen-tree-log'],models.woodland)
+ for(let n=0;n<3;n++)models['berries'+n]=thicket(n)
+ const sun=sky(ctx,{shadow:34,far:256,color:0x9ba8b8,light:3.63})
+ earth(ctx,290,335,land)
  const surf=tideLine(scene,1460,land)
- const pollen=airParticles(scene,{kind:'ember',count:475,range:38,height:21,span:.126,tint:'#ffd368',rate:-.19})
+ const pollen=airParticles(scene,{kind:'ember',count:235,range:38,height:21,span:.083,tint:'#ffd368',rate:-.19})
  const waves=ocean(scene,3300),plants=jungle(ctx)
  const dinos=[]
  function make(id,kind,size,x,z){
    const pet=place(scene,models[id],x,land(x,z),z,size,kind==='wing'?'x':'z')
    const animate=animateAnimal(pet,kind)
-   const row={pet,x,z,kind,animate,phase:0}
+   const shade=kind==='wing'?null:groundShade(scene,size,land)
+   const row={pet,x,z,kind,animate,shade,phase:0}
    dinos.push(row)
    return row
  }
@@ -192,7 +195,7 @@ export function create(ctx){
  const dist=o=>hypot(s.x-o.x,s.z-o.z)
  function reset(alt){
    observer=!!alt
-   s={x:0,z:24,y:land(0,24),yaw:-.07,pitch:.125,health:100,hunger:100,wood:0,stone:0,fruit:0,camp:false,riding:false,trust:0}
+   s={x:0,z:24,y:land(0,24),yaw:camera.aspect<.8?.26:-.07,pitch:.125,health:100,hunger:100,wood:0,stone:0,fruit:0,camp:false,riding:false,trust:0}
    camp.visible=false;speed=cool=warning=clock=0;tip=''
    for(const item of pickups)item.ready=0
    for(const d of dinos){d.pet.position.set(d.x,land(d.x,d.z),d.z);d.phase=0}
@@ -273,7 +276,7 @@ export function create(ctx){
        }
      }else if(d.kind==='long'){
        const a=t*.094+j
-       pos.x=d.x+cos(a)*4.4;pos.z=d.z+sin(a)*6.4;o.rotation.y=-a;v=.35
+       pos.x=d.x+cos(a)*4.4;pos.z=d.z+sin(a)*6.4;o.rotation.y=atan2(-4.4*sin(a),6.4*cos(a));v=.35
      }else{
        const chase=!observer&&!rest&&dist(pos)<17
        const yaw=atan2((chase?s.x:d.x+8*cos(t*.31))-pos.x,(chase?s.z:d.z+8*sin(t*.31))-pos.z)
@@ -286,6 +289,14 @@ export function create(ctx){
        }
      }
      if(d.kind!=='wing')pos.y=land(pos.x,pos.z)-(d.kind==='long'?1.09:d.kind==='pet'?.38:.095)
+     if(d.shade){
+       const span=d.kind==='long'?2.33:d.kind==='pet'?1.18:.57
+       const dx=sin(o.rotation.y)*span,dz=cos(o.rotation.y)*span
+       const slope=atan2(land(pos.x+dx,pos.z+dz)-land(pos.x-dx,pos.z-dz),span*2)
+       o.rotation.order='YXZ'
+       o.rotation.x+=(-clamp(slope,-.31,.31)-o.rotation.x)*follow
+       d.shade(pos,o.rotation.y)
+     }
      d.phase+=dt*(1.61+v*6.1);d.animate(d.phase,v)
    }
    s.moving=speed>1

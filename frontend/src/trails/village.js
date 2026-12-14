@@ -35,13 +35,13 @@ export function village(scene){
  finish()
  const seed=random(651)
  const sites=[]
- for(let k=0;k<2500;k++){
+ for(let k=0;k<4900;k++){
    const x=seed()*68-34,z=seed()*72-36
    if(Math.abs(x)<2.4&&Math.abs(z)<20)continue
    sites.push([x,z,seed(),seed(),seed()])
  }
  const items=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),sites.length*4)
- items.receiveShadow=true;scene.add(items)
+ items.castShadow=items.receiveShadow=true;scene.add(items)
  const dummy=new T.Object3D(),color=new T.Color()
  function scatter(world){
    let count=0
@@ -54,7 +54,14 @@ export function village(scene){
      const a=Math.floor(x),b=Math.floor(z)
      let y=17
      while(y>0&&world.get(a,y,b)==null)y--
-     if(world.get(a,y,b)!==0||world.get(a,y+1,b)!=null)continue
+     const crown=world.get(a,y,b)
+     if((crown===4||crown===8)&&world.get(a,y+1,b)==null){
+       const leaf=crown===8?(u<.43?'#ffdad7':'#f98998'):(u<.39?'#53944b':'#7caa4d')
+       put(x,y+1.048,z,.16+r*.4,.11+.18*f,.29+.14*u,leaf)
+       put(x+.12,y+1.16,z,.18,.11+r*.14,.17,leaf)
+       continue
+     }
+     if(crown!==0||world.get(a,y+1,b)!=null)continue
      const h=.19+.31*u
      put(x,y+1+h*.5,z,.051,h,.049,'#57873a')
      if(f<.29){

@@ -55,3 +55,18 @@ https://polyhaven.com/a/brown_mud_leaves_01
 
 CC0 dedication
 https://creativecommons.org/publicdomain/zero/1.0/
+
+Surface textures from Poly Haven (CC0 1.0).
+https://polyhaven.com/license
+Diffuse maps were resized for web delivery. Relief textures pack
+tangent-space normal X/Y and roughness in RGB.
+https://polyhaven.com/a/coast_sand_01
+https://polyhaven.com/a/forrest_ground_01
+https://polyhaven.com/a/concrete_wall_005
+https://polyhaven.com/a/worn_asphalt
+https://polyhaven.com/a/rock_face_03
+https://polyhaven.com/a/aerial_rocks_04
+
+Night and sunset lighting probes from Poly Haven (CC0 1.0).
+https://polyhaven.com/a/qwantani_sunset_puresky
+https://polyhaven.com/a/shanghai_bund

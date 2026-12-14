@@ -2,13 +2,15 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import {materialMap} from '../../trails/materials.js'
 import {sets} from '../places.js'
 import { dropScene } from '../craft.js'
 
 // Each route requests only its own asset. The lighting probe is shared across games.
 export async function loadAssets(id,signal) {
   const read = async (name,dir='models') => {
-    const res = await fetch('/worlds/'+dir+'/'+name, {signal})
+    const path=dir==='trails'?'/trails/':'/worlds/'+dir+'/'
+    const res = await fetch(path+name,{signal})
     if (!res.ok) throw Error('Failed to load '+name)
     return res.arrayBuffer()
   }
@@ -44,5 +46,22 @@ export async function loadAssets(id,signal) {
     m.envMapIntensity=id==='neon'?.72:.42
     if(m.map)m.map.anisotropy=8
   })
-  return {asset:scene,studio,places}
+  const names={neon:['asphalt','asphalt_relief','cement'],valley:['woodland','woodland_relief'],blue:['beach','beach_relief']}[id]||[]
+  const materials={}
+  await Promise.all(names.map(async name=>{
+    const data=await read(name+'.jpg','trails').catch(()=>null)
+    if(data)materials[name]=await materialMap(new Blob([data],{type:'image/jpeg'}),name).catch(()=>null)
+  }))
+  if(signal.aborted){
+    dropScene(scene);places.filter(Boolean).forEach(dropScene)
+    releaseMaps(materials);studio.dispose();signal.throwIfAborted()
+  }
+  return {asset:scene,studio,places,materials}
+}
+
+export function releaseMaps(maps){
+  for(const tex of Object.values(maps||{})){
+    tex?.dispose()
+    tex?.image?.close?.()
+  }
 }

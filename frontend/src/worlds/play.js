@@ -1,3 +1,4 @@
+import {releaseMaps} from './models/assets.js'
 import {capture} from '../showcase/capture.js'
 import {finishing} from '../trails/grade.js'
 import {newRun,prepare,advanceRun,goalOf,recovery,turnAssist,targetAngle} from './missions.js'
@@ -21,6 +22,7 @@ export function startWorld(canvas,id,report,assets){
  scene.userData.studio=assets?.studio??reflections(id)
  scene.userData.asset=assets?.asset
  scene.userData.places=assets?.places
+ scene.userData.materials=assets?.materials
  let inspection=null
  const camera=new T.PerspectiveCamera(60,1,.085,960)
  const fx=finishing(renderer,scene,camera,id)
@@ -287,6 +289,6 @@ export function startWorld(canvas,id,report,assets){
  return {command,dispose(){
    cancelAnimationFrame(frame);observe.disconnect();view.disconnect()
    listeners.forEach(([el,event,fn])=>el.removeEventListener(event,fn))
-   audio?.close();inspection?.dispose();scene.userData.studio.dispose();stage.dispose?.();dropScene(scene);sprite.dispose();fx.dispose();renderer.dispose()
+   releaseMaps(assets?.materials);audio?.close();inspection?.dispose();scene.userData.studio.dispose();stage.dispose?.();dropScene(scene);sprite.dispose();fx.dispose();renderer.dispose()
  }}
 }

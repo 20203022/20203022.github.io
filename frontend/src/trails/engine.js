@@ -1,3 +1,4 @@
+import {materialMap} from './materials.js'
 import {capture} from '../showcase/capture.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -10,10 +11,10 @@ import {soundscape} from '../worlds/sound.js'
 
 const loaders={loam:()=>import('./loam'),veil:()=>import('./veil'),wildtide:()=>import('./wildtide'),airroute:()=>import('./airroute')}
 export const packs={
- loam:[],
- veil:['/worlds/models/blue.glb','electric-taxi-car','outdoor-vending-machine','sci-fi-cargo-crate','cyberpunk-city-block','cyberpunk-man-character','cyberpunk-woman-character','hovering-sphere-drone-robot','street-food-kiosk','sci-fi-computer-terminal','/worlds/places/cyberpunk-city-building.glb','/worlds/places/futuristic-skyscraper.glb'],
- wildtide:['triceratops-skeleton','basalt-column-rock','desert-rock-spire','natural-stone-arch','iceberg-model','mossy-boulder','cyberpunk-man-character','fallen-tree-log','blueberry-bush','limestone-boulder','fern-bush','unlit-campfire-log-pile','triceratops','brachiosaurus','velociraptor','pterodactyl-flying-reptile','palm-tree','clouds.hdr','aerial_grass_rock.jpg','rocky_terrain_02.jpg','brown_mud_leaves_01.jpg'],
- airroute:['airport-control-tower','single-engine-propeller-plane','airport-terminal-building','clouds.hdr','aerial_grass_rock.jpg','rocky_terrain_02.jpg']
+ loam:['sunset.hdr'],
+ veil:['asphalt.jpg','asphalt_relief.jpg','cement.jpg','bund.hdr','/worlds/models/blue.glb','electric-taxi-car','outdoor-vending-machine','sci-fi-cargo-crate','cyberpunk-city-block','cyberpunk-man-character','cyberpunk-woman-character','hovering-sphere-drone-robot','street-food-kiosk','sci-fi-computer-terminal','/worlds/places/cyberpunk-city-building.glb','/worlds/places/futuristic-skyscraper.glb'],
+ wildtide:['triceratops-skeleton','basalt-column-rock','desert-rock-spire','natural-stone-arch','iceberg-model','mossy-boulder','cyberpunk-man-character','fallen-tree-log','limestone-boulder','fern-bush','unlit-campfire-log-pile','triceratops','brachiosaurus','velociraptor','pterodactyl-flying-reptile','palm-tree','clouds.hdr','aerial_grass_rock.jpg','woodland.jpg','woodland_relief.jpg','basalt.jpg','basalt_relief.jpg','beach.jpg','beach_relief.jpg'],
+ airroute:['airport-control-tower','single-engine-propeller-plane','airport-terminal-building','clouds.hdr','aerial_grass_rock.jpg','alpine.jpg','basalt.jpg','basalt_relief.jpg','beach.jpg','beach_relief.jpg','asphalt.jpg','asphalt_relief.jpg']
 }
 async function assets(id,signal,notify){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -25,11 +26,7 @@ async function assets(id,signal,notify){
    const res=await fetch(path,{signal})
    if(!res.ok)throw Error('Asset unavailable '+name)
    if(path.endsWith('jpg')){
-     const img=await createImageBitmap(await res.blob(),{imageOrientation:'flipY'})
-     const texture=new T.Texture(img)
-     texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping
-     texture.anisotropy=4;texture.needsUpdate=true
-     out[name]=texture
+     out[name]=await materialMap(await res.blob(),name)
    }else{
      const bytes=await res.arrayBuffer()
      if(path.endsWith('hdr')){

@@ -73,14 +73,27 @@ export function tideLine(scene,size,height,center=0){
    vertexShader:`varying vec2 q;void main(){q=vec2(uv.x,1.-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`
      uniform sampler2D depths;uniform float clock;varying vec2 q;
+       float ripple(vec2 p){
+         vec3 z=fract(p.xyx*vec3(.103,.109,.159));
+         z+=dot(z,z.zyx+31.7);
+         return fract((z.x+z.y)*z.z);
+       }
+       float eddy(vec2 p){
+         vec2 u=fract(p),v=floor(p);
+         u=u*u*(3.-2.*u);
+         return mix(mix(ripple(v),ripple(v+vec2(1.,0.)),u.x),
+                    mix(ripple(v+vec2(0.,1.)),ripple(v+1.),u.x),u.y);
+       }
      void main(){
        float h=texture2D(depths,q).r;
        if(h<.06||h>.61)discard;
-       float ridge=sin(q.x*488.+2.*cos(q.y*882.+clock)+q.y*746.);
-       float f=sin(h*53.+clock*3.12+ridge*2.2);
-       float glow=smoothstep(.05,.51,h);
-       float surf=glow*smoothstep(.34,1.,f);
-       gl_FragColor=vec4(mix(vec3(.034,.62,.59),vec3(.88,1.,.98),surf),.39*glow+.46*surf);
+                vec2 uv=q*1460.;
+         float swirl=eddy(uv*1.3+clock*.19);
+         float lace=eddy(uv*5.2-.36*clock+swirl)+.68*eddy(uv*17.+swirl-.82*clock);
+         float crest=cos(h*38.-clock*2.9+swirl*3.+lace);
+         float shallows=smoothstep(.08,.49,h);
+         float surf=shallows*smoothstep(.98,1.51,lace+.26*crest+.19*shallows);
+         gl_FragColor=vec4(mix(vec3(.055,.28,.231),vec3(.77,.87,.88),surf),.21*shallows+.64*surf);
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
      }`

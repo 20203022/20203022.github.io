@@ -1,3 +1,4 @@
+import {sunShafts} from './sunlight.js'
 import * as T from 'three'
 
 // A single linear-light pass avoids independent full-screen blur and occlusion
@@ -7,18 +8,22 @@ export function finishing(renderer,scene,camera,id){
  let target,enabled=supported
  const canvas=renderer.domElement
  const view=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ const shafts=scene.userData.sun&&sunShafts(scene.userData.sun,eye,id)
  const uniforms={
+   rays:{value:shafts?.map??null},sunlight:{value:0},
+   absorption:{value:id==='blue'?1:0},
    imageMap:{value:null},zMap:{value:null},pixel:{value:new T.Vector2()},
    nearPlane:{value:camera.near},farPlane:{value:camera.far},
-   bloom:{value:id==='veil'||id==='neon'?.29:id==='blue'?.18:.093},
-   strength:{value:id==='veil'?.2:.46}
+   bloom:{value:id==='veil'||id==='neon'?.194:id==='blue'?.18:.093},
+   strength:{value:id==='veil'||id==='neon'?.43:.65}
  }
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
    uniforms,depthTest:false,depthWrite:false,
    vertexShader:`varying vec2 tex; void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}`,
    fragmentShader:`
     varying vec2 tex;
-    uniform sampler2D imageMap,zMap;
+    uniform sampler2D imageMap,zMap,rays;
+    uniform float sunlight,absorption;
     uniform float nearPlane,farPlane,bloom,strength;
     uniform vec2 pixel;
     float eyeDistance(vec2 coord){
@@ -59,7 +64,9 @@ export function finishing(renderer,scene,camera,id){
         c*=1.-strength*occ*.2*(1.-smoothstep(33.,122.,depth));
       }
       c+=bloom*(halo(2.)*.49+halo(3.75)*.58+halo(5.3)*.74);
-      c=mix(vec3(lum(c)),c,1.085);
+      if(sunlight>.5)c+=texture2D(rays,tex).r*vec3(.39,.263,.136);
+      if(absorption>.5)c*=mix(vec3(1.),vec3(.27,.81,.985),smoothstep(4.,52.,depth));
+      c=mix(vec3(lum(c)),c,1.015);
       vec2 center=tex-.5;
       c*=1.05-.44*dot(center,center);
       gl_FragColor=vec4(max(c,vec3(0.)),1.);
@@ -69,9 +76,13 @@ export function finishing(renderer,scene,camera,id){
  }))
  quad.frustumCulled=false;view.add(quad)
  function draw(){
+   scene.userData.lite=!enabled
    if(!enabled){renderer.render(scene,camera);return}
    if(!target){
+     const gl=renderer.getContext()
+     const msaa=canvas.width*canvas.height<=2000000&&gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES).includes(4)
      target=new T.WebGLRenderTarget(canvas.width,canvas.height,{
+       samples:msaa?4:0,
        minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,
        type:T.HalfFloatType,depthTexture:new T.DepthTexture(canvas.width,canvas.height,T.UnsignedIntType)
      })
@@ -81,11 +92,12 @@ export function finishing(renderer,scene,camera,id){
    uniforms.pixel.value.set(1/canvas.width,1/canvas.height)
    renderer.setRenderTarget(target)
    renderer.render(scene,camera)
+   uniforms.sunlight.value=shafts?.draw(renderer,camera,target)??0
    renderer.setRenderTarget(null)
    renderer.render(view,eye)
  }
  return {draw,supported,get enabled(){return enabled},toggle(v){
    enabled=!!v&&supported
    if(!enabled){target?.dispose();target=null}
- },dispose(){target?.dispose();quad.geometry.dispose();quad.material.dispose()}}
+ },dispose(){shafts?.dispose();target?.dispose();quad.geometry.dispose();quad.material.dispose()}}
 }

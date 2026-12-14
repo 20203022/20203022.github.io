@@ -1,0 +1,35 @@
+YANG FENG  /  INTERACTIVE WORLDS
+3D 资源署名与改动说明  ·  Model and lighting credits
+
+霓虹夜行  /  AFTER RAIN
+Car Concept by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH.
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Original license and notices
+https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/Models/CarConcept/LICENSE.md
+The original includes marks owned by The Khronos Group (2015 and 2017).
+The marks are excluded from the CC license. The emblem, logo texture and
+branded sidewall textures were omitted. No affiliation or endorsement is implied.
+Changes include Meshopt compression, straightened wheel alignment, new paint,
+lighting, rear diffuser, registration plate and interactive wheel controls.
+
+长风行 · 云岭  /  MOUNTAIN WIND
+Wandering Ronin Samurai, Mint
+https://mint.gg/free-3d-models/wandering-ronin-samurai
+CC0 1.0 Universal. Adapted with a new skeleton and skin weights, motion,
+cloth shading, collar, cape, trim, hat details and glider.
+
+深蓝档案  /  PELAGIC
+Humpback Whale, Mint
+https://mint.gg/free-3d-models/humpback-whale
+CC0 1.0 Universal. Adapted with a procedural swimming animation and path.
+The exploration submersible is built in code for this project.
+
+共用环境光  /  ENVIRONMENT LIGHTING
+Studio Small 09 by Sergej Majboroda, Poly Haven
+https://polyhaven.com/a/studio_small_09
+CC0 1.0 Universal. Used as a 1K HDR environment probe.
+
+CC0 dedication
+https://creativecommons.org/publicdomain/zero/1.0/

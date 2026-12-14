@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {shadowDisc,clamp} from '../craft.js'
 
 // Use the same geometry, textures, and pose as the live world. Keep its transforms intact.
@@ -8,18 +9,18 @@ export function inspectModel(scene,canvas,id,texture,refresh){
  const human=id==='valley',car=id==='neon'
  const center=human?1.07:car?.66:.04
  const size=object.userData.gliding?3.6:human?2.55:car?4.7:6.18
- const root=object.clone(true)
+ const root=clone(object)
  root.position.set(0,0,0);root.rotation.set(0,0,0)
  set.add(root)
  const bg=car?0x121524:human?0x25303a:0x0c263a
  set.background=new T.Color(bg)
  set.fog=new T.FogExp2(bg, .036/size)
  const deck=new T.Mesh(new T.CylinderGeometry(size*1.08,size*1.18,.12,100),new T.MeshStandardMaterial({
-  color:car?0x282539:0x25323d,metalness:.25,roughness:.72,envMap:scene.userData.studio,envMapIntensity:.23
+  color:car?0x282539:0x25323d,metalness:.25,roughness:.72,envMap:scene.userData.studio,envMapIntensity:.115
  }))
- const base=human?-.015:car?0:-1.455
+ const base=object.userData.ground??(human?-.015:car?0:-1.455)
  deck.position.y=base-.06;deck.receiveShadow=true;set.add(deck)
- root.traverse(part=>{if(part.isMesh)part.castShadow=true})
+ root.traverse(part=>{if(part.isMesh&&!part.material.transparent)part.castShadow=true})
  const shade=shadowDisc(set,texture,size*.98,size*1.56)
  shade.position.y=base+.01
  shade.material.color.setHex(0x03050b)
@@ -33,7 +34,7 @@ export function inspectModel(scene,canvas,id,texture,refresh){
  })
  const halo=new T.Mesh(new T.TorusGeometry(.935*size,.0023*size,6,120),new T.MeshBasicMaterial({color:car?0xfe626e:human?0xffd889:0x54e4fe}))
  halo.rotation.x=Math.PI/2;halo.position.y=base+.009;set.add(halo)
- const key=new T.DirectionalLight(0xffedd7,2.4)
+ const key=new T.DirectionalLight(0xffedd7,1.91)
  key.position.set(4,7,4)
  key.castShadow=true
  const bounds=size*.86
@@ -41,11 +42,11 @@ export function inspectModel(scene,canvas,id,texture,refresh){
  Object.assign(key.shadow.camera,{left:-bounds,right:bounds,top:bounds,bottom:-bounds,near:.1,far:24})
  key.shadow.camera.updateProjectionMatrix()
  key.shadow.bias=-.0003;key.shadow.normalBias=.012;key.shadow.radius=3
- const fill=new T.DirectionalLight(0xb4d9ff,1.91);fill.position.set(-4,2,-5)
+ const fill=new T.DirectionalLight(0xb4d9ff,1.52);fill.position.set(-4,2,-5)
  const rim=new T.DirectionalLight(human?0xffbb60:car?0xff3979:0x53dfff,2.62)
  rim.position.set(4,.5,-3)
- set.add(key,fill,rim,new T.HemisphereLight(0xfff8f2,0x57667f,1.25))
- const orbit={yaw:human?-.46:car?-.76:.73,pitch:human?.094:.26,zoom:1,offset:0}
+ set.add(key,fill,rim,new T.HemisphereLight(0xfff8f2,0x57667f,.95))
+ const orbit={yaw:human?2.66:car?2.29:2.31,pitch:human?.094:.22,zoom:1,offset:0}
  const start={...orbit}
  const touches=new Map()
  function pinch(){
@@ -91,6 +92,7 @@ export function inspectModel(scene,canvas,id,texture,refresh){
  },dispose(){
    listeners.forEach(([k,fn])=>canvas.removeEventListener(k,fn))
    for(const e of [shade,deck,halo,...shadows]){e.geometry.dispose();e.material.dispose()}
+   root.traverse(o=>o.skeleton?.dispose())
    key.shadow.dispose()
    set.clear()
  }}

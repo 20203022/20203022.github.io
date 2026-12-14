@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {enamel,cabin} from './bathysphere.js'
 import {glow,group} from '../craft.js'
 import {sin,cos,tau,PI,standard,light,mesh,block,ell,rod,line,ring,lathe,join,finish,lacquer} from './tools.js'
 
@@ -8,6 +9,8 @@ export function nautilus(scene,map){
  const trim=standard('#122639',.64,.29),seal=standard('#071420',.19,.61)
  const paint=lacquer('#ffac14',.42),white=lacquer('#e6ecdb',.41),stripe=standard('#ec4c1c',.42,.39)
  const glass=lacquer('#083553',.75),ice=light('#9cffff'),gold=light('#fff4be'),red=light('#ff4318')
+ const detailed=!!scene.userData.asset
+ if(detailed)enamel(paint,titanium)
  const rotors=[]
  function fasteners(node,r,z,count,size,m=titanium){
   for(let i=0;i<count;i++){
@@ -16,8 +19,9 @@ export function nautilus(scene,map){
   }
  }
  // Pressure flask, sealed aft end, pilot bubble and viewport retaining frame.
- lathe(g,paint,'z',[[0,-2.025],[.55,-1.943],[.91,-1.66],[1.106,-1.24],[1.19,-.691],[1.203,.21],[1.172,.795],[1.093,1.1],[.99,1.365],[.823,1.626],[.577,1.851],[0,1.878]],64)
- ell(g,glass,0,.14,-1.424,1.108,1.014,1.211,52)
+ lathe(g,paint,'z',[...(detailed?[[1.071,-1.362]]:[[0,-2.025],[.55,-1.943],[.91,-1.66]]),[1.106,-1.24],[1.19,-.691],[1.203,.21],[1.172,.795],[1.093,1.1],[.99,1.365],[.823,1.626],[.577,1.851],[0,1.878]],64)
+ if(detailed)cabin(g,{seal,brass,titanium,trim,ice,white},scene.userData.studio)
+ else ell(g,glass,0,.14,-1.424,1.108,1.014,1.211,52)
  ring(g,trim,0,0,-1.345,1.082,.072)
  ring(g,titanium,0,0,-1.331,1.122,.031)
  for(let j=-1;j<=1;j++){
@@ -95,6 +99,14 @@ export function nautilus(scene,map){
      const a=i*PI/3
      rod(pod,trim,[-.517*cos(a),-.517*sin(a),1.16],[.517*cos(a),.517*sin(a),1.16],.013,.013,6)
    }
+   if(detailed){
+     for(const radius of [.202,.314,.432])ring(pod,trim,0,0,1.167,radius,.006)
+     fasteners(pod,.561,.156,20,.015)
+     for(let k=0;k<12;k++){
+       const a=k*PI/6
+       rod(pod,trim,[.534*sin(a),.534*cos(a),-.53],[.58*sin(a),.58*cos(a),.083],.013)
+     }
+   }
    join(pod)
    glow(g,map,'#52ecff',px,0,1.45,1.731,1.731,.39)
    ell(g,d===1?red:ice,2.352*d,.126,.807,.089,.065,.089)
@@ -113,7 +125,22 @@ export function nautilus(scene,map){
    block(g,white,.072*d,.961,1.91,.013,.32,.145).rotation.x=.35
    block(g,stripe,.072*d,.956,2.064,.013,.42,.1).rotation.x=.35
  }
+ if(detailed){
+   fasteners(g,1.097,-1.347,36,.022)
+   for(const r of [.19,.31,.437])ring(g,trim,0,0,2.067,r,.008)
+   for(let k=0;k<24;k++){
+     const a=k*PI/12
+     block(g,brass,.644*sin(a),.644*cos(a),1.928,.049,.054,.117,.012).rotation.z=-a
+   }
+   for(const d of [-1,1]){
+     line(g,trim,[[d*.93,.262,1.311],[d*1.177,.274,1.378],[d*1.37,.12,1.095],[d*1.37,.057,.663]],.038)
+     line(g,brass,[[d*.965,.171,1.297],[d*1.174,.137,1.368],[d*1.322,.11,1.082],[d*1.34,.073,.743]],.017)
+   }
+ }
  join(g);finish(g,scene)
+ if(detailed)g.traverse(o=>{
+   if(o.material?.isMeshStandardMaterial)o.material.envMapIntensity=o.material===titanium?.42:.32
+ })
  return (s,t)=>{
    g.position.set(s.x,s.y+.1*sin(t*2),s.z)
    g.rotation.set(s.dy*.019,-s.face,s.lean,'YXZ')

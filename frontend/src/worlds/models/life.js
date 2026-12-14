@@ -9,6 +9,24 @@ function flex(material,clock,motion){
  }
  material.customProgramCacheKey=()=>motion
 }
+function migratingWhale(asset,scene){
+ const g=group(scene)
+ const body=asset.getObjectByProperty('isMesh',true)
+ // Align the upward tilt in the rest mesh with the path tangent.
+ asset.rotation.set(.414,Math.PI,0,'YXZ')
+ asset.scale.setScalar(5.1)
+ g.add(asset)
+ const clock={value:0}
+ body.material.envMapIntensity=.13
+ flex(body.material,clock,`
+    float t=swimTime*1.32;
+    float tail=smoothstep(.06,1.,-position.z);
+    float fin=smoothstep(.28,.7,abs(position.x));
+    transformed.y+=.204*tail*sin(t+position.z*2.5)+.084*fin*sin(.87*t+position.x);
+    transformed.x+=.058*tail*cos(t+position.z*2.5);
+ `)
+ return {g,swim:t=>clock.value=t}
+}
 function whale(scene){
  const g=group(scene)
  const dorsal=standard('#356689',.07,.41,{side:T.DoubleSide,vertexColors:true})
@@ -125,7 +143,7 @@ function jelly(scene,map){
  }
 }
 export function ecosystem(scene,map){
- const animal=whale(scene),fish=fishSchool(scene),jellyfish=jelly(scene,map)
+ const animal=scene.userData.asset?migratingWhale(scene.userData.asset,scene):whale(scene),fish=fishSchool(scene),jellyfish=jelly(scene,map)
  animal.g.scale.setScalar(1.5)
  return t=>{
   fish(t);jellyfish(t)

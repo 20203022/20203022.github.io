@@ -127,10 +127,15 @@ export function dropScene(scene){
  scene.traverse(o=>{
   if(o.isInstancedMesh)resources.add(o)
   if(o.geometry)resources.add(o.geometry)
+   if(o.skeleton)resources.add(o.skeleton)
   for(const m of (Array.isArray(o.material)?o.material:[o.material])){
    if(!m)continue
-   resources.add(m);if(m.map)resources.add(m.map)
+   resources.add(m)
+   for(const prop of Object.values(m))if(prop?.isTexture)resources.add(prop)
   }
  })
- for(const r of resources)r.dispose()
+ for(const r of resources){
+   if(r.isTexture)r.image?.close?.()
+   r.dispose()
+ }
 }

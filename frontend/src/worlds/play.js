@@ -8,13 +8,14 @@ import {valley} from './valley'
 import {neon} from './neon'
 import {blue} from './blue'
 
-export function startWorld(canvas,id,report){
+export function startWorld(canvas,id,report,assets){
  const world=journeys[id],key='journey-v1-'+id
  const ctx=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})
  if(!ctx)throw Error('WebGL 2 unavailable')
  const renderer=new T.WebGLRenderer({canvas,context:ctx,antialias:true})
  const scene=new T.Scene()
- scene.userData.studio=reflections(id)
+ scene.userData.studio=assets?.studio??reflections(id)
+ scene.userData.asset=assets?.asset
  let inspection=null
  const camera=new T.PerspectiveCamera(60,1,.085,960)
  const sprite=flareTexture()
@@ -60,7 +61,7 @@ export function startWorld(canvas,id,report){
  function emit(){
    const goal=world.stops[selected]
    const direction=goal?Math.atan2(goal[0]-s.x,s.z-goal[1])-controls.yaw:0
-   report({inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
+   report({detailed:!!assets,inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
     x:s.x,y:s.y,z:s.z,yaw:controls.yaw,pace:Math.round(Math.abs(s.pace)*3.6),
     progress:progress.amount,notice:message?.end>t?message.text:'',index:message?.i})
  }
@@ -128,11 +129,13 @@ export function startWorld(canvas,id,report){
   if(what==='inspect'){
     pause()
     renderer.shadowMap.enabled=true
+    renderer.toneMapping=T.ACESFilmicToneMapping
+    renderer.toneMappingExposure=1.12
     inspection=inspectModel(scene,canvas,id,sprite,()=>{refresh=true})
     refresh=true;emit();return
   }
   if(inspection&&what!=='photo'){
-    if(what==='exitView'){inspection.dispose();inspection=null;renderer.shadowMap.enabled=skies}
+    if(what==='exitView'){inspection.dispose();inspection=null;renderer.shadowMap.enabled=skies;renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1}
     else inspection.adjust(what)
     refresh=true;emit();return
   }

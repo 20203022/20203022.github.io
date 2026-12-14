@@ -1,3 +1,9 @@
+import { readFile } from 'node:fs/promises'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { grandTourer } from './src/worlds/models/premium.js'
+import { wanderer } from './src/worlds/models/rig.js'
+import { loadAssets } from './src/worlds/models/assets.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene, Texture } from 'three'
@@ -13,7 +19,7 @@ import { batch, dropScene } from './src/worlds/craft.js'
 function canvasStub() {
   const draw = () => {}
   const ctx = {createLinearGradient: () => ({addColorStop: draw})}
-  for (const key of 'fillRect beginPath arc stroke strokeRect save translate rotate moveTo bezierCurveTo fill restore lineTo'.split(' ')) ctx[key] = draw
+  for (const key of 'fillRect beginPath arc stroke strokeRect save translate rotate moveTo bezierCurveTo fill restore lineTo fillText transform ellipse'.split(' ')) ctx[key] = draw
   return {getContext: () => ctx}
 }
 
@@ -90,4 +96,63 @@ test('flowers, kelp and street traffic have finite vertex and instance data', ()
   seaGarden(scene,[[0,-12,1,2],[1,-10,0,4]])(2)
   checkMeshes(scene)
   dropScene(scene)
+})
+
+for(const id of ['neon','valley','blue']){
+  test(id + ' decodes the release GLB and retains its moving parts',async t=>{
+    globalThis.self=globalThis
+    globalThis.document={createElement:canvasStub}
+    globalThis.createImageBitmap=async blob=>{
+      assert.ok(blob.size>0)
+      return {width:1,height:1,close(){}}
+    }
+    t.after(()=>{
+      delete globalThis.self
+      delete globalThis.document
+      delete globalThis.createImageBitmap
+    })
+    const bytes=await readFile(new URL('public/worlds/models/'+id+'.glb',import.meta.url))
+    const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    const {scene:asset}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
+    const scene=new Scene(),sprite=new Texture()
+    scene.userData={asset,studio:new Texture()}
+    const pose={x:3,y:3,z:2,face:.54,steer:.51,pace:7,dy:.4,lean:.25,vy:0}
+    if(id==='valley'){
+      const move=wanderer(scene)
+      move(pose,1,2,false)
+      const mesh=scene.getObjectByProperty('isSkinnedMesh',true)
+      assert.equal(mesh.skeleton.bones.length,15)
+      const w=mesh.geometry.getAttribute('skinWeight')
+      for(let i=0;i<w.count;i++){
+        const row=[w.getX(i),w.getY(i),w.getZ(i),w.getW(i)]
+        assert.ok(row.every(n=>n>=0&&n<=1),JSON.stringify(row))
+        assert.ok(Math.abs(row.reduce((a,b)=>a+b)-1)<.00001)
+      }
+      const knee=scene.getObjectByName('knee1'),x=knee.rotation.x
+      move({...pose,vy:-1},2.2,3,true)
+      assert.notEqual(knee.rotation.x,x)
+      const view=inspectModel(scene,Object.assign(new EventTarget(),{clientWidth:720,clientHeight:480}),id,sprite,()=>{})
+      view.draw()
+      assert.notEqual(view.set.getObjectByProperty('isSkinnedMesh',true).skeleton,mesh.skeleton)
+      view.dispose()
+    }else if(id==='neon'){
+      const drive=grandTourer(scene,sprite)
+      const wheel=scene.getObjectByName('WheelFrontL')
+      const initial=wheel.quaternion.clone()
+      drive(pose,{z:1,boost:false},.016)
+      assert.ok(initial.angleTo(wheel.quaternion)>.05)
+      assert.ok(scene.getObjectByName('WheelRearR'))
+    }else{
+      ecosystem(scene,sprite)(3.5)
+      nautilus(scene,sprite)(pose,2.5)
+      assert.ok(asset.parent)
+    }
+    checkMeshes(scene)
+    dropScene(scene)
+    sprite.dispose()
+  })
+}
+test('model loader reports an unavailable asset before starting WebGL',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>({ok:false,status:404}))
+  await assert.rejects(loadAssets('neon',new AbortController().signal),/Failed to load/)
 })

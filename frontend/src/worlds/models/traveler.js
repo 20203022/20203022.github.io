@@ -2,7 +2,7 @@ import * as T from 'three'
 import { group } from '../craft.js'
 import { sin,cos,PI,tau,abs,min,max,standard,light,texture,block,ell,rod,ring,line,surface,profile,lathe,join,finish } from './tools.js'
 
-function silk(){
+export function silk(){
  return texture(512,640,(c,w,h)=>{
    const bg=c.createLinearGradient(0,0,0,h)
    bg.addColorStop(0,'#e32818');bg.addColorStop(.55,'#b9161b');bg.addColorStop(1,'#410f24')

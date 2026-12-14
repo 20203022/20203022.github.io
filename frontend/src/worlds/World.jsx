@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {useLanguage} from '../context/useLanguage'
 import {journeys} from './atlas'
+import {loadAssets} from './models/assets'
 import {startWorld} from './play'
 import Icon from '../portfolio/Icon'
 import './world.css'
@@ -32,14 +33,30 @@ export default function World({project,wide}){
  const canvas=useRef(null),engine=useRef(null),[hud,report]=useState(null),[error,fail]=useState(false)
  const {lang}=useLanguage(),zh=lang==='zh',n=zh?0:1
  const {id}=project,atlas=journeys[id]
+ const skip=useRef(null)
  const [map,open]=useState(false),[started,start]=useState(false)
  useEffect(()=>{
-  let game
-  try{game=startWorld(canvas.current,id,report);engine.current=game}catch(e){
-   console.warn('3D initialization failed',e)
-   requestAnimationFrame(()=>fail(true))
+  let game,disposed=false
+  const request=new AbortController()
+  skip.current=()=>request.abort()
+  const timeout=setTimeout(()=>request.abort(),22000)
+  async function mount(){
+   let assets
+   try{assets=await loadAssets(id,request.signal)}catch(e){
+    if(!request.signal.aborted)console.warn('Switching to lightweight model',e)
+   }finally{clearTimeout(timeout)}
+   if(disposed)return
+   try{
+    game=startWorld(canvas.current,id,report,assets)
+    engine.current=game
+   }catch(e){
+    console.warn('3D initialization failed',e)
+    fail(true)
+   }
   }
-  return ()=>{game?.dispose();engine.current=null}
+  mount()
+  return ()=>{disposed=true;request.abort();clearTimeout(timeout);game?.dispose();engine.current=null}
+
  },[id])
  function send(task,value){
   if(task==='inspect'&&!wide)canvas.current.scrollIntoView({block:'center',behavior:'instant'})
@@ -55,9 +72,13 @@ export default function World({project,wide}){
  const text=(cn,en)=>zh?cn:en
  return <div className={'world '+id}>
    <canvas tabIndex={-1} aria-label={project.title[n]} ref={canvas}/>
-   {error?<div className="world-menu"><h2>WebGL 2</h2><p>{text('当前浏览器没有可用的三维渲染环境，请在启用了硬件加速的浏览器打开。','Open this world in a browser that supports WebGL 2 with hardware acceleration.')}</p></div>:!hud?<div className="world-loading">LOADING …</div>:<>
+   {error?<div className="world-menu"><h2>WebGL 2</h2><p>{text('当前浏览器没有可用的三维渲染环境，请在启用了硬件加速的浏览器打开。','Open this world in a browser that supports WebGL 2 with hardware acceleration.')}</p></div>:!hud?<div className="world-loading model-loading" style={{backgroundImage:'linear-gradient(#06101c88,#06101ce6),url(/worlds/'+id+'.webp)'}}>
+     <small>{project.en}</small>
+     <strong role="status">{text('正在加载高清模型','Loading detailed model')}</strong>
+     <button onClick={()=>skip.current?.()}>{text('使用轻量模型','Use lightweight model')}</button>
+    </div>:<>
     {hud.inspecting&&<>
-     <div className="model-top"><small>YF / MODEL STUDY</small><h3>{project.title[n]}</h3><span>{text('拖动旋转 · 滚轮或双指缩放','Drag to orbit · Scroll or pinch to zoom')}</span></div>
+     <div className="model-top"><small>YF / {hud.detailed?'MODEL STUDY':'LITE'}</small><h3>{project.title[n]}</h3><span>{text('拖动旋转 · 滚轮或双指缩放','Drag to orbit · Scroll or pinch to zoom')}</span></div>
      <div className="model-tools">
       <button onClick={()=>send('rotate')} aria-label={text('旋转 90 度','Rotate 90 degrees')}>↻</button>
       <button onClick={()=>send('out')} aria-label={text('缩小','Zoom out')}>−</button>
@@ -79,6 +100,7 @@ export default function World({project,wide}){
        {id==='neon'&&<button onClick={()=>send('race')}>{text(hud.trial?'重新计时':'计时挑战',hud.trial?'Restart trial':'Time trial')}</button>}
        {hud.trial?<button onClick={()=>send('free')}>{text('自由驾驶','Free drive')}</button>:started&&<button onClick={()=>send('home')}>{text('返回起点','Respawn')}</button>}
       </div>
+      <a className="model-credit" href="/worlds/models/credits.txt" target="_blank" rel="noreferrer">{hud.detailed?text('模型与灯光来源','Models & lighting credits'):text('轻量模式','Lightweight mode')} ↗</a>
       {!hud.trial&&!!hud.found.length&&<button className="world-reset" onClick={()=>{if(confirm(text('清除本地图的探索记录？','Reset progress for this world?')))send('reset')}}>{text('重置进度','Reset progress')}</button>}
     </div>}
     {map&&<div className="world-chart"><div className="world-panel">

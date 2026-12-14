@@ -1,4 +1,6 @@
+import {grove,trail,mountain} from './models/grove'
 import {blossom} from './models/scenery'
+import {wanderer} from './models/rig'
 import {traveler} from './models/traveler'
 import * as T from 'three'
 import {part,batch,terrain,atmosphere,shadowDisc,weather,PI,floor,cos,sin,exp,max,min,abs,hypot,damp,clamp,random,smoothTurn} from './craft'
@@ -64,9 +66,9 @@ function shrine(add,x,z,size){
 }
 
 function blades(scene){
- const r=random(773),count=24000
+ const r=random(773),count=42000
  const geometry=new T.InstancedBufferGeometry()
- geometry.setAttribute('position',new T.Float32BufferAttribute([-.07,0,0,.07,0,0,0,1,0],3))
+ geometry.setAttribute('position',new T.Float32BufferAttribute([-.033,0,0,.033,0,0,0,1,0],3))
  const values=new Float32Array(count*4)
  for(let i=0;i<count;i++){
   const x=(r()-.5)*54,z=(r()-.5)*54
@@ -84,8 +86,8 @@ function blades(scene){
   float h=seed.z*(1.-smoothstep(19.,27.,distance(p,eye)))*smoothstep(1.25,3.,abs(x-3.*sin(z*.083)));
   float a=seed.w*6.28;
   vec3 blade=vec3(x+position.x*cos(a),y-.11+h*position.y,z+position.x*sin(a));
-  blade.x+=h*position.y*(.5+.45*sin(z*.62+x*.13+clock*2.));
-  v=mix(vec3(.12,.29,.064),vec3(.72,.84,.183),seed.w)*(.43+.62*position.y);
+  blade.x+=h*position.y*(.33+.316*sin(z*.62+x*.13+clock*2.));
+  v=mix(vec3(.028,.107,.035),vec3(.333,.462,.119),seed.w)*(.43+.62*position.y);
   gl_Position=projectionMatrix*viewMatrix*vec4(blade,1.);
  }`,
  fragmentShader:`varying vec3 v;void main(){gl_FragColor=vec4(v,1.);
@@ -103,14 +105,16 @@ export function valley(scene,map){
  Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:1,far:146})
  sun.shadow.normalBias=.055;sun.shadow.bias=-.00025
  scene.add(sun,target,new T.HemisphereLight(0xfff6dc,0x91a4ad,1.47))
- const {add,finish}=batch(scene,{blossom}),r=random(723)
+ const {add,finish}=batch(scene,{blossom,mountain}),r=random(723)
  const earth=new T.Color('#819635'),path=new T.Color('#d4ac63')
- terrain(scene,640,344,land,(x,z,y)=>{
+ const canopy=grove(scene)
+ const ground=terrain(scene,640,344,land,(x,z,y)=>{
    const tint=earth.clone().multiplyScalar(.73+.23*sin(.15*x+.42*z)+.34*r())
    if(abs(x-3*sin(z*.083))<1.9+.28*r())tint.lerp(path,.84)
    if(y<-5.8)tint.set('#879456')
    return tint
  })
+ trail(ground.material)
  const water=part(scene,'flat','#57acb7',0,-6.15,0,650,650,1)
  water.rotation.x=-PI/2;water.material.roughness=.21;water.castShadow=false
  const current={value:0}
@@ -128,7 +132,7 @@ export function valley(scene,map){
    const a=i*2.4,l=215+r()*131
    const radius=23+r()*32,peak=47+r()*88
    add('stone','#26465a',sin(a)*l,0,cos(a)*l,radius,peak,radius*.87,a)
-   add('cone','#2c435c',sin(a)*l,peak*.58,cos(a)*l,radius*.94,peak*.88,radius*.8,a,.17*sin(a))
+   add('mountain','#21394e',sin(a)*l,peak*.58,cos(a)*l,radius*.94,peak*.88,radius*.8,a,.17*sin(a))
  }
  const structures=[[16,-76,1.43],[-56,14,1],[96,70,1.4],[-90,-104,1.26],[0,156,1],[-151,68,1.39],[140,-73,1]]
  for(const [x,z,s]of structures)shrine(add,x,z,s)
@@ -140,11 +144,14 @@ export function valley(scene,map){
    if(r()<.35){add('stone','#74817a',x,y-.4,z,scale,scale*.75,scale*.91,r()*6);continue}
    add('taper','#584030',x,y+scale,z,.24*scale,scale*3,.24*scale,0,r()*.21)
    if(r()<.47){
-    for(let j=0;j<3;j++)add('cone',j%2?'#206452':'#2c7454',x,y+(2+j*.72)*scale,z,scale*(1.15-.22*j),scale*2.36,scale*(1.15-.22*j))
+    for(let j=0;j<5;j++){
+      const f=scale*(1.2-.187*j)
+      canopy.spray(x,y+(1.66+j*.53)*scale,z,f,j%2?'#245643':'#417a49',8)
+    }
    }else{
     const color=['#ff9380','#fcb3ac','#ef8264','#abca45','#c6491a'][floor(r()*5)]
     for(let j=0;j<6;j++){
-     add('crown',color,x+sin(j*3)*scale,y+scale*(2.54+j*.24),z+cos(j*3)*scale,scale*1.44,scale*.92,scale*1.2,j)
+     canopy.spray(x+sin(j*3)*scale,y+scale*(2.54+j*.24),z+cos(j*3)*scale,scale*1.23,color,6)
     }
    }
  }
@@ -196,20 +203,20 @@ export function valley(scene,map){
    for(let k=0;k<8;k++){
     const a=2.4*k,px=x+sin(a)*3,pz=z+cos(a)*3,py=h+5.6+2.2*details()
     add('taper','#412831',x+1.5*sin(a),py-2.3,z+1.5*cos(a),.22,5.6,.25,a,0,.67)
-    add('crown','#e57884',px,py,pz,2.2,1.45,2.4)
+    canopy.spray(px,py,pz,2.17,'#ff9c9b',82)
     for(let n=0;n<106;n++){
      const b=n*2.4,q=.78+details()*1.5
      const sx=px+sin(b)*q,sy=py+2.44*details()-1,sz=pz+cos(b)*q
-     if(n%3===0)add('crown',n%2?'#f68594':'#ffb3a9',sx,sy,sz,.7,.49,.76,n)
+     if(n%5===0)canopy.spray(sx,sy,sz,.74,n%2?'#ed848d':'#ffbfb2',5)
      for(let m=0;m<5;m++){
-       const a=m*1.257,radius=.18+.18*details()
-       add('blossom',m%3?'#ffb5ac':'#ffddd0',sx+.53*sin(a),sy+.48*cos(b+m),sz+.54*cos(a),radius,.257,radius,b,.9*sin(a),1.5*cos(b))
+       const a=m*1.257,radius=.064+.13*details()
+       add('blossom',m%3?'#ffb5ac':'#ffddd0',sx+.53*sin(a),sy+.48*cos(b+m),sz+.54*cos(a),radius,.107,radius,b,.9*sin(a),1.5*cos(b))
      }
     }
    }
  }
- finish()
- const updateGrass=blades(scene),actor=traveler(scene),leaves=weather(scene,280,'#ffdbc4',38,14,.09,.85)
+ finish();canopy.finish()
+ const updateGrass=blades(scene),actor=scene.userData.asset?wanderer(scene):traveler(scene),leaves=weather(scene,280,'#ffdbc4',38,14,.09,.85)
  const shade=shadowDisc(scene,map,2.3,1.6)
  const s={x:0,y:land(0,12),z:12,face:0,pace:0,vy:0,f:0}
  let grounded=true

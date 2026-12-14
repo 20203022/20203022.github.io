@@ -1,4 +1,5 @@
 import {boulevard,commuter} from './models/scenery'
+import {grandTourer} from './models/premium'
 import {coupe} from './models/coupe'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
@@ -85,7 +86,7 @@ export function neon(scene,map){
  }
  finish()
  boulevard(scene)
- const car=coupe(scene,map),sedan=commuter()
+ const car=scene.userData.asset?grandTourer(scene,map):coupe(scene,map),sedan=commuter()
  // Long light trails from passing traffic on the cross streets.
  const traffic=Array.from({length:13},(_,i)=>{
    const g=sedan.clone()

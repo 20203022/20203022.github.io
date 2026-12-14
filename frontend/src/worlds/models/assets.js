@@ -1,0 +1,38 @@
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { dropScene } from '../craft.js'
+
+// Each route requests only its own asset. The lighting probe is shared across games.
+export async function loadAssets(id,signal) {
+  const read = async name => {
+    const res = await fetch('/worlds/models/'+name, {signal})
+    if (!res.ok) throw Error('Failed to load '+name)
+    return res.arrayBuffer()
+  }
+  const [binary,probe] = await Promise.all([read(id+'.glb'),read('studio.hdr')])
+  signal.throwIfAborted()
+  const env = new HDRLoader().parse(probe)
+  const {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(binary,'')
+  if (signal.aborted) {
+    dropScene(scene)
+    signal.throwIfAborted()
+  }
+  const studio = new T.DataTexture(env.data,env.width,env.height,T.RGBAFormat,env.type)
+  studio.mapping = T.EquirectangularReflectionMapping
+  studio.colorSpace = T.LinearSRGBColorSpace
+  studio.minFilter = studio.magFilter = T.LinearFilter
+  studio.flipY = true
+  studio.needsUpdate = true
+  scene.traverse(o=>{
+    if(!o.isMesh)return
+    o.frustumCulled=false
+    o.castShadow=o.receiveShadow=true
+    const m=o.material
+    m.envMap=studio
+    m.envMapIntensity=id==='neon'?.72:.42
+    if(m.map)m.map.anisotropy=8
+  })
+  return {asset:scene,studio}
+}

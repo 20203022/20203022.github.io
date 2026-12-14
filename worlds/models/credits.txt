@@ -33,3 +33,23 @@ CC0 1.0 Universal. Used as a 1K HDR environment probe.
 
 CC0 dedication
 https://creativecommons.org/publicdomain/zero/1.0/
+
+场景模型  /  ENVIRONMENT MODELS
+Mint · CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Mountain Wind
+https://mint.gg/free-3d-models/chinese-paifang-archway
+https://mint.gg/free-3d-models/chinese-pagoda
+https://mint.gg/free-3d-models/chinese-garden-pavilion
+
+After Rain
+https://mint.gg/free-3d-models/cyberpunk-city-building
+https://mint.gg/free-3d-models/futuristic-skyscraper
+
+Pelagic
+https://mint.gg/free-3d-models/chinese-junk-ship
+https://mint.gg/free-3d-models/coral-reef-rock
+
+Meshes are compressed with Meshopt. Texture maps were optimized for the
+web. Materials, scale, lighting and placement were adapted to each scene.

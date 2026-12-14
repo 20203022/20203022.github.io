@@ -1,4 +1,4 @@
-import{En as e,Jt as t,Sn as n}from"./craft-D8uhrCm3.js";import{t as r}from"./Reflector-BN6HFX-A.js";var i=`
+import{Cn as e,Dn as t,Jt as n}from"./craft-BIYlvmq2.js";import{t as r}from"./Reflector-BWb1I7e6.js";var i=`
   vec2 lane=abs(mod(p+18.,36.)-18.);
   float edge=min(lane.x,lane.y),along=max(lane.x,lane.y);
   float line=step(abs(edge-3.61),.055)*step(7.,along);
@@ -67,7 +67,7 @@ import{En as e,Jt as t,Sn as n}from"./craft-D8uhrCm3.js";import{t as r}from"./Re
    gl_FragColor=vec4(color,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
- }`;function s(s,c,l=!1){let u=l?1310:820,d=new r(new t(u,u),{textureWidth:832,textureHeight:468,multisample:0,shader:{uniforms:r.ReflectorShader.uniforms,vertexShader:`
+ }`;function s(s,c,l=!1){let u=l?1310:820,d=new r(new n(u,u),{textureWidth:832,textureHeight:468,multisample:0,shader:{uniforms:r.ReflectorShader.uniforms,vertexShader:`
       uniform mat4 textureMatrix;
       varying vec4 vUv;
       varying vec3 world;
@@ -75,7 +75,7 @@ import{En as e,Jt as t,Sn as n}from"./craft-D8uhrCm3.js";import{t as r}from"./Re
         vUv=textureMatrix*vec4(position,1.);
         world=(modelMatrix*vec4(position,1.)).xyz;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-      }`,fragmentShader:o.replace(`/* MARKINGS */`,l?i:a)}}),f=d.material.uniforms;Object.assign(f,{vehicle:{value:new e},asphalt:{value:c?.asphalt},relief:{value:c?.asphalt_relief},clock:{value:0}});let p=d.onBeforeRender;return d.onBeforeRender=function(e,...t){e.extensions.has(`EXT_color_buffer_float`)||(this.getRenderTarget().texture.type=n),p.call(this,e,...t)},d.rotation.x=-Math.PI/2,s.add(d),d}function c(e,t){t&&e.traverse(e=>{!e.isInstancedMesh||e.geometry.type!==`BoxGeometry`||!e.material.isMeshStandardMaterial||(e.material.onBeforeCompile=e=>{e.uniforms.wall={value:t},e.vertexShader=`varying vec3 facadePos;varying float height;
+      }`,fragmentShader:o.replace(`/* MARKINGS */`,l?i:a)}}),f=d.material.uniforms;Object.assign(f,{vehicle:{value:new t},asphalt:{value:c?.asphalt},relief:{value:c?.asphalt_relief},clock:{value:0}});let p=d.onBeforeRender;return d.onBeforeRender=function(t,...n){t.extensions.has(`EXT_color_buffer_float`)||(this.getRenderTarget().texture.type=e),p.call(this,t,...n)},d.rotation.x=-Math.PI/2,s.add(d),d}function c(e,t){t&&e.traverse(e=>{!e.isInstancedMesh||e.geometry.type!==`BoxGeometry`||!e.material.isMeshStandardMaterial||(e.material.onBeforeCompile=e=>{e.uniforms.wall={value:t},e.vertexShader=`varying vec3 facadePos;varying float height;
 `+e.vertexShader.replace(`#include <begin_vertex>`,`
        #include <begin_vertex>
        facadePos=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;

@@ -189,10 +189,32 @@ for(const id of Object.keys(packs)){
    assert.ok(Math.abs(app.position().x-far[0])<30)
    assert.ok(camera.position.toArray().every(Number.isFinite))
    if(id==='wildtide'){
+     const kinds=new Set()
+     scene.traverse(o=>{
+       if(!o.isSkinnedMesh||kinds.has(o.name))return
+       kinds.add(o.name)
+       const w=o.geometry.getAttribute('skinWeight')
+       for(let j=0;j<w.count;j++){
+         assert.ok(Math.abs(w.getX(j)+w.getY(j)+w.getZ(j)+w.getW(j)-1)<1e-5)
+       }
+       assert.ok(o.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)))
+     })
+     assert.deepEqual([...kinds].sort(),['fast-rig','long-rig','pet-rig','wing-rig'])
      inputs.z=-1;tick(230)
      assert.equal(app.position().sailing,true)
      inputs.z=1;tick(115)
      assert.equal(app.position().sailing,false)
+     app.reset(1);inputs.z=0
+     tick(1,'KeyF');tick(16)
+     assert.ok(app.hud().controls.some(([k])=>k==='KeyV'))
+     tick(1,'KeyV');tick(1,'KeyR')
+     assert.equal(app.position().riding,true)
+     tick(1,'KeyV')
+     inputs.x=1;tick(12);inputs.x=0;inputs.z=1;tick(18)
+     assert.ok(app.speed()>4)
+     assert.ok(camera.position.toArray().every(Number.isFinite))
+     inputs.z=0;tick(1,'KeyF')
+     assert.equal(app.position().riding,false)
    }
    if(id==='veil'){
      inputs.z=1;tick(73);inputs.z=0;tick(1,'KeyF');tick(86)

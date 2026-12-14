@@ -14,7 +14,7 @@ export const adventures=[
  {
   id:'veil',en:'ZERO HOUR',title:['零时信使','Zero Hour Courier'],tags:['Adventure','Night city','3D'],
   summary:['穿过雨夜市场，避开巡查机，在末班车前送出密信。漫游模式还可接通八座外围车站。','Repair the relays and deliver the last transmission, or explore eight outer stations on a night walk.'],
-  hint:['WASD 移动，拖动视角或 Q / E 转向，Shift 冲刺，F 交互，空格释放脉冲。M 打开地图，P 暂停。','WASD moves, drag or Q / E turns, Shift dashes, F interacts and Space pulses. M opens the map, P pauses.'],
+  hint:['点选附近的中继器可自动靠近。WASD 移动，拖动或 Q / E 转向，Shift 冲刺，F 交互，空格释放脉冲。M 打开地图，P 暂停。','WASD moves, drag or Q / E turns, Shift dashes, F interacts and Space pulses. M opens the map, P pauses.'],
   primary:['接下委托','Take contract'],alt:['雨夜漫游','Night walk'],accent:'#64f4ee',
   details:[
    ['外围车站','Outer stations','漫游模式下按 M 选择街区，跟随小地图上的金色路线抵达车站。靠近站门后按 F 或点提示接通信号，进度保存在本机。','In Night Walk, press M and select a destination. Follow the gold street route, then use F or the prompt to link each station. Progress is stored locally.'],
@@ -25,9 +25,10 @@ export const adventures=[
  {
   id:'wildtide',en:'CRETACEOUS TIDE',title:['白垩潮汐','Cretaceous Tide'],tags:['Survival','Wildlife','3D'],
   summary:['扎营驯养三角龙，穿过猛龙出没的林地。驾筏探索外围八座岛，寻找冰原与古兽化石。','Gather food and materials, build a camp, befriend a triceratops and ride past the raptor pack.'],
-  hint:['WASD 移动，拖动或 Q / E 转向。F 采集、喂食或骑乘，B 扎营，H 进食，Shift 加速。M 打开地图，P 暂停。','WASD moves, drag or Q / E turns. F gathers, feeds or mounts. B builds camp, H eats and Shift sprints. M opens the map, P pauses.'],
+  hint:['点选物资自动走近采集。F 互动，B 扎营，H 进食。骑乘后 W / S 前进倒退，A / D 转向，V 换视角，拖动环视。M 地图，P 暂停。','Click supplies to approach and gather. F interacts, B camps and H eats. Ride with WASD, drag to orbit and use V for camera views. M opens the map, P pauses.'],
   primary:['海岸求生','Castaway'],alt:['自然观察','Field study'],accent:'#c6f78c',
   details:[
+   ['跟拍与试骑','Wildlife cameras','在自然观察里点击动物跟拍，V 切换动物，F 返回。靠近三角龙按 R 试骑。骑乘时拖动环视，V 切换左右跟拍，R 回正，F 下坐骑。','In Field study, click an animal to track it, V to cycle or F to leave. R starts a trial ride near a triceratops. Drag to orbit, V for side views, R to center and F to dismount.'],
    ['群岛旅行','Island travel','走进海水会自动乘筏，长按 Shift 加速。按 M 查看岛屿，在自然观察模式可快速前往，靠近地标会留下足迹。','Step into the water to board the raft. Hold Shift to sail faster and press M for the atlas. Field Study includes fast travel.'],
    ['安营与驯养','Camp and companions','用三份木材、两块石头扎营。在营火旁恢复体力，靠近三角龙喂三次浆果。没有浆果时可以等灌木再次结果。','Build camp with three logs and two stones. Rest by the fire. Feed the triceratops three berries to earn its trust. Bushes regrow over time.'],
    ['穿越潮滩','Cross the lagoon','骑乘后赶往北岸信标。迅猛龙会追逐靠近的访客，营火周围是安全区。观察模式没有饥饿和追逐。','Ride to the north shore beacon. Raptors give chase outside the safety of the fire. Field study disables hunger and pursuit.']

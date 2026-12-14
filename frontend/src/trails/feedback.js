@@ -13,8 +13,9 @@ export function builder(scene,camera,material){
  cubes.frustumCulled=false;cubes.visible=false;scene.add(cubes)
  for(let j=0;j<18;j++)parts.push(new T.Vector3((seed()-.5)*3.4,1+seed()*2.65,(seed()-.5)*3.4))
  const base=cube.geometry.attributes.uv.clone()
- let last=-1,age=10,origin
- return {burst(p,color){
+ let last=-1,age=10,origin,building=false
+ return {burst(p,color,place=false){
+   building=place
    origin=p;age=0
    const tint=new T.Color(color)
    for(let n=0;n<18;n++)cubes.setColorAt(n,tint.clone().multiplyScalar(.65+.36*seed()))
@@ -30,15 +31,18 @@ export function builder(scene,camera,material){
      uv.needsUpdate=true
    }
    age+=dt
-   const action=Math.sin(Math.min(1,age/.29)*Math.PI)
+   const action=Math.sin(Math.min(1,age/(building?.245:.29))*Math.PI)
    cube.visible=active
    cube.scale.setScalar(Math.min(1,camera.aspect*.78))
-   cube.rotation.set(.18-action*.49,-.47,.1-action*.15)
+   cube.rotation.set(.18+action*(building?.26:-.49),-.47,.1-action*.15)
    cube.position.set(.202*camera.aspect-.071*action,-(camera.aspect<1?.097:.141)+(moving?.007*Math.cos(t*10):0)+.031*action,-.49-.164*action)
    cubes.visible=!!origin&&age<.53
    if(!cubes.visible)return
    parts.forEach((v,n)=>{
-     dummy.position.set(origin[0]+.5+v.x*age,origin[1]+.5+age*(v.y-7.73*age),origin[2]+.5+v.z*age)
+     if(building){
+       const k=.84+.76*(1-age/.53)**2
+       dummy.position.set(origin[0]+.5+Math.sin(n*5)*k,origin[1]+.5+(n%3-1)*k*.55,origin[2]+.5+Math.cos(n*5)*k)
+     }else dummy.position.set(origin[0]+.5+v.x*age,origin[1]+.5+age*(v.y-7.73*age),origin[2]+.5+v.z*age)
      dummy.rotation.set(age*v.x*5,age*5,n*2.4)
      dummy.scale.setScalar((1-age/.53)*1.42)
      dummy.updateMatrix();cubes.setMatrixAt(n,dummy.matrix)

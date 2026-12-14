@@ -6,7 +6,7 @@ import {launch} from './engine.js'
 import Icon from '../portfolio/Icon'
 import './trails.css'
 
-const names={KeyB:'B',KeyF:'F',KeyH:'H',KeyV:'V',KeyE:'E',KeyC:'C',KeyW:'W',KeyS:'S',Space:'␣',ShiftLeft:'⇧'}
+const names={KeyR:'R',KeyB:'B',KeyF:'F',KeyH:'H',KeyV:'V',KeyE:'E',KeyC:'C',KeyW:'W',KeyS:'S',Space:'␣',ShiftLeft:'⇧'}
 const duration=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 function Stick({send}){
  const stick=useRef(null)

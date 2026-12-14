@@ -101,14 +101,14 @@ export function expedition(ctx,make,supplies,resources){
    const herd=[]
    if(!clear)herd.push(make('brachiosaurus','long',13,cx-14,cz-16))
    if(j%2===0)herd.push(make('velociraptor','fast',3.36,cx+21,cz+16))
-   const mount=place(root,models.triceratops,-9,floor(-9,-9)-.46,-9,6.52,'z',.59)
+   herd.push(make('triceratops','pet',6.52,cx-9,cz-9))
    const food=[]
    for(let n=0;n<10;n++){
      const x=cx+13*cos(1.67*n),z=cz+13*sin(1.67*n)
      const item=supplies(scene,['fruit','stone','wood'][n%3],x,z,resources.length)
      resources.push(item);food.push(item)
    }
-   groups.push({root,cx,cz,mark,herd,food,mount})
+   groups.push({root,cx,cz,mark,herd,food})
  }
  // The raft travels along a continuous sea surface. It is only deployed in deep water.
  const raft=group(scene)
@@ -152,7 +152,6 @@ export function expedition(ctx,make,supplies,resources){
      for(const m of g.herd)m.pet.visible=visible
      if(!visible)for(const p of g.food)p.g.visible=false
      g.mark.rotation.y=t*.89
-     g.mount.rotation.y=.54+.19*sin(t*.36)
    }
    raft.visible=water
    if(water){

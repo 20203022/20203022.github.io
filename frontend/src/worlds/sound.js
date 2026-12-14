@@ -59,6 +59,19 @@ export function soundscape(id){
   if(value)ctx.resume().catch(()=>{})
  }
  return {enable,update,
+  step(distance,weight){
+    if(!on||distance>22)return
+    const now=ctx.currentTime,source=ctx.createBufferSource(),low=ctx.createBiquadFilter(),gain=ctx.createGain()
+    source.buffer=buffer
+    source.playbackRate.value=1.33/weight
+    low.type='lowpass';low.frequency.value=242/weight
+    gain.gain.value=.001
+    gain.gain.linearRampToValueAtTime(weight*1.6/(1+.075*distance*distance),now+.014)
+    gain.gain.exponentialRampToValueAtTime(.0001,now+.24*weight)
+    source.connect(low);low.connect(gain);gain.connect(master)
+    source.start(now,Math.random()*2.3);source.stop(now+.39*weight)
+    bell(94/weight,now,.072*weight/(1+.09*distance*distance),.145*weight)
+  },
   cue(good){
     if(!on)return
     const now=ctx.currentTime

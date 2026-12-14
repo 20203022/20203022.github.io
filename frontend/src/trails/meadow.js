@@ -57,7 +57,8 @@ export function groundShade(scene,size,land){
  scene.add(mesh)
  const coords=shape.attributes.position,local=coords.clone()
  mesh.frustumCulled=false
- return (pos,yaw)=>{
+ function follow(pos,yaw){
+   mesh.visible=true
    const dx=cos(yaw),dz=sin(yaw)
    for(let j=0;j<coords.count;j++){
      const x=pos.x+dx*local.getX(j)+dz*local.getY(j)
@@ -66,4 +67,6 @@ export function groundShade(scene,size,land){
    }
    coords.needsUpdate=true
  }
+ follow.hide=()=>{mesh.visible=false}
+ return follow
 }

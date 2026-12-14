@@ -78,7 +78,7 @@ export async function launch(canvas,id,language,signal,report){
    result={win,title,detail,newBest}
    pause()
  }
- const runtime={time:0,scene,camera,renderer,models,fog,l,ping,finish,inputs}
+ const runtime={stepSound:(distance,weight)=>audio?.step(distance,weight),time:0,scene,camera,renderer,models,fog,l,ping,finish,inputs}
  const sim=module.create(runtime)
  const look=finishing(renderer,scene,camera,id)
  try{if(localStorage.getItem('trails-quality')==='lite'){look.toggle(false);factor=1}}catch{ /* Optional. */ }
@@ -133,7 +133,7 @@ export async function launch(canvas,id,language,signal,report){
  }
  function clear(){
    keys.clear();taps.clear();pointer=null
-   Object.assign(inputs,{ax:0,az:0,dx:0,dy:0,x:0,z:0})
+   Object.assign(inputs,{pick:null,ax:0,az:0,dx:0,dy:0,x:0,z:0})
  }
  function pause(){
    if(!active)return
@@ -208,13 +208,14 @@ export async function launch(canvas,id,language,signal,report){
        }
      }
      clock+=dt;runtime.time=clock
-     const axis=(a,b,c,d)=>Number(keys.has(a)||keys.has(b))-Number(keys.has(c)||keys.has(d))
+     const held=k=>keys.has(k)||taps.has(k)
+     const axis=(a,b,c,d)=>Number(held(a)||held(b))-Number(held(c)||held(d))
      inputs.x=clamp(inputs.ax+axis('KeyD','ArrowRight','KeyA','ArrowLeft'),-1,1)
      inputs.z=clamp(inputs.az+axis('KeyW','ArrowUp','KeyS','ArrowDown'),-1,1)
      if(hover)inputs.dx+=edge*dt*350
      inputs.dx*=sensitivity;inputs.dy*=sensitivity
      if(id==='veil'||id==='wildtide'){
-       if(taps.has('Mouse0'))taps.add('KeyF')
+       if(taps.has('Mouse0')&&!inputs.pick&&!sim.hud().puzzle)taps.add('KeyF')
      }
      if(id==='veil')runtime.waypoint=atlas[id].sites[progress.state(sim.position()).selected]
      sim.step(dt,clock,active)
@@ -227,7 +228,7 @@ export async function launch(canvas,id,language,signal,report){
        if((hover||document.pointerLockElement===canvas)&&sim.hud().puzzle)unlock()
      }
      look.draw()
-     inputs.dx=inputs.dy=0;taps.clear();refresh=false
+     inputs.dx=inputs.dy=0;inputs.pick=null;taps.clear();refresh=false
      if(now-last>85){last=now;emit()}
      audio?.update(sim.speed?.()||0,clock)
    }
@@ -275,7 +276,13 @@ export async function launch(canvas,id,language,signal,report){
  function release(e){
    keys.delete(e.button===2?'Mouse2':'Mouse0')
    if(pointer?.id!==e.pointerId)return
-   if(e.type==='pointerup'&&pointer.d<5&&active)taps.add(e.button===2?'Mouse2':'Mouse0')
+   if(e.type==='pointerup'&&pointer.d<(e.pointerType==='touch'?12:5)&&active){
+     taps.add(e.button===2?'Mouse2':'Mouse0')
+     if((id==='loam'||(id==='wildtide'||id==='veil'&&!mode)&&e.button!==2)&&!hover){
+       const r=canvas.getBoundingClientRect()
+       inputs.pick={touch:e.pointerType==='touch',x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height}
+     }
+   }
    pointer=null
  }
  const observers=new ResizeObserver(resize);observers.observe(canvas)

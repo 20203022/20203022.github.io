@@ -1,37 +1,54 @@
 import * as T from 'three'
 import {detail} from './materials.js'
 import {batch,group,cos,sin,random} from '../worlds/craft.js'
-import {standard,ell,block,line,texture,light,join} from '../worlds/models/tools.js'
+import {mesh,standard,ell,block,line,texture,light,join} from '../worlds/models/tools.js'
 import {place} from './nature.js'
 
 // Convert the explorer's standing bind pose to a seated rest pose in model space.
 export function saddle(scene,model){
  const g=group(scene)
  const leather=standard('#4f2b1b',.16,.47),gold=standard('#e9ab58',.64,.33)
- ell(g,leather,0,.027,0,.82,.224,1.14)
- ell(g,standard('#802e24'),0,-.096,0,1.146,.184,1.46)
+ // Drape the pad over the measured back profile. The two rims and the
+ // girth share its curvature, so the saddle follows body roll on inclines.
+ const yAt=(x,z)=>.15-.61*Math.abs(x)**1.73-.145*Math.max(0,-z+.18)**2
+ const pad=new T.PlaneGeometry(2.46,2.12,22,18)
+ const pos=pad.attributes.position
+ for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),z=pos.getY(i)
+   pos.setXYZ(i,x,yAt(x,z),z)
+ }
+ pad.computeVertexNormals()
+ mesh(g,pad,standard('#893b25',.03,.81,{side:T.DoubleSide}))
+ const seam=standard('#ce9752',.31,.61)
+ ell(g,leather,0,.147,0,.583,.146,.748)
  for(const d of [-1,1]){
-   line(g,leather,[[d*.65,.07,-.65],[d*1.02,-.27,-.54],[d*1.3,-.84,-.43],[d*1.31,-1.88,-.19]],.064)
-   line(g,gold,[[d*.24,.77,.23],[d*.54,.29,1.34],[d*.47,.13,2.3]],.021)
-   ell(g,gold,1.329*d,-1.08,-.391,.036,.131,.135)
+   const rim=Array.from({length:16},(_,j)=>d*(-1+2*j/15))
+   line(g,seam,rim.map(x=>[x*1.23,yAt(x*1.23,d*1.06),d*1.06]),.032)
+   line(g,seam,rim.map(z=>[d*1.23,yAt(1.23,z*1.06),z*1.06]),.032)
+   line(g,leather,[[d*.25,.218,-.31],[d*.89,-.251,-.31],[d*1.281,-.85,-.31],[d*1.36,-1.79,-.31]],.077)
+   line(g,gold,[[d*.25,.532,.334],[d*.51,.298,1.04],[d*.47,.138,1.99]],.021)
+   ell(g,gold,1.339*d,-1.064,-.309,.04,.1,.117)
+   line(g,leather,[[d*.29,.19,.18],[d*.83,-.346,.171],[d*1.16,-.487,.231]],.037)
+   line(g,gold,[[d*1.16,-.406,.231],[d*1.21,-.532,.139],[d*1.19,-.536,.428],[d*1.16,-.406,.231]],.026)
  }
  join(g)
- const rider=place(g,model,0,-.821,0,1.89,'y',0)
+ const rider=place(g,model,0,-.783,0,2.05,'y',0)
+ g.userData.rider=rider
  rider.traverse(o=>{
    if(!o.isMesh)return
-   o.material=o.material.clone()
-   o.material.onBeforeCompile=prog=>{
-     prog.vertexShader=prog.vertexShader.replace('#include <begin_vertex>',`
-       #include <begin_vertex>
-       float bend=smoothstep(.0,.47,-position.y);
-       transformed.x+=sign(position.x)*bend*.76;
-       transformed.z+=bend*.29;
-       transformed.y+=bend*.15;
-       float arm=smoothstep(.17,.34,abs(position.x))*(1.-smoothstep(.02,.56,position.y))*(smoothstep(-.24,-.08,position.y));
-       transformed.z+=arm*.36;
-       transformed.y+=arm*.19;
-     `)
+   // Bake the seated pose into this copy so the shadow uses the same silhouette.
+   const geo=o.geometry=o.geometry.clone(),p=geo.attributes.position
+   const smooth=T.MathUtils.smoothstep
+   for(let j=0;j<p.count;j++){
+     const x=p.getX(j),y=p.getY(j),z=p.getZ(j)
+     const w=Math.abs(x)
+     const arm=smooth(w,.205,.344)*(1-smooth(y,.012,.52))*smooth(y,-.252,-.093)
+     const knee=smooth(-y,.022,.59)*(1-arm)
+     const boot=smooth(-y,.55,.846)
+     const reach=knee*.678+boot*.266
+     p.setXYZ(j,x+Math.sign(x)*reach,y+knee*.267+arm*.231,z+knee*.474-boot*.227+arm*.408)
    }
+   geo.computeVertexNormals();geo.computeBoundingSphere()
  })
  return g
 }

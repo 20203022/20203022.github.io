@@ -226,7 +226,8 @@ export function create(ctx){
    })
    frontier.update(s)
    look(camera,s,1.53);camera.updateMatrixWorld()
-   const dir=camera.getWorldDirection(new T.Vector3())
+   const dir=i.pick?new T.Vector3(i.pick.x,i.pick.y,.5).unproject(camera).sub(camera.position).normalize():
+     camera.getWorldDirection(new T.Vector3())
    hit=hitBlock(world,camera.position,dir)
    outline.visible=!!hit
    if(hit)outline.position.set(...hit.p.map(n=>n+.5))
@@ -275,7 +276,7 @@ export function create(ctx){
        if(history.length>30)history.shift()
        if(!flying)inv[kind]+=mine?1:-1
        ping((mine?'+1 ':'−1 ')+l(...names[kind]))
-       tool.burst(p,tones[mine?hit.id:chosen])
+       tool.burst(p,tones[mine?hit.id:chosen],!mine)
        resurface(p)
      }else ping(l('风灯与基岩受到保护','Protected lantern or bedrock'),false)
    }

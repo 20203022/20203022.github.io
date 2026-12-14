@@ -210,32 +210,42 @@ export function create(ctx){
  function step(dt,t,active){
    if(i.tap('KeyV'))s.cockpit=!s.cockpit
    if(i.tap('KeyF')){s.guide=!s.guide;ping(s.guide?l('辅助已开启','Guidance on'):l('手动操纵','Manual control'))}
-   const key=k=>Number(i.has(k))
+   const key=k=>Number(i.has(k)||i.tap(k))
    const prior=s.hits
    const x=i.x
    const plan=s.plan||route
    const [tx,tz]=atlas.airroute.sites[s.destination??1]
    const fast=s.plan&&(i.has('ShiftLeft')||i.has('ShiftRight'))&&s.y>160&&s.guide
    const rate=fast?6:1
-   for(let j=0;j<rate;j++)fly(s,{x,z:clamp(key('KeyW')-key('KeyS')+(i.tap('KeyW')?1:0),-1,1),pitch:clamp(key('ArrowDown')-key('ArrowUp')-i.az,-1,1),rudder:key('KeyE')-key('KeyQ'),brake:i.has('Space')},dt)
+   for(let j=0;j<rate;j++)fly(s,{x,z:clamp(key('KeyW')-key('KeyS'),-1,1),pitch:clamp(key('ArrowDown')-key('ArrowUp')-i.az,-1,1),rudder:key('KeyE')-key('KeyQ'),brake:!!key('Space')},dt)
    if(s.hits!==prior)ping(l('通过航标 ','Marker ')+s.index+' / '+plan.length)
    plane.visible=!s.cockpit
    plane.position.set(s.x,s.y+.37,s.z)
    plane.rotation.set(-s.pitch,PI-s.heading,-s.roll,'YXZ')
    spin(s,dt);instruments(s,t,plan);streaks(s,t)
-   s.pan=clamp((s.pan||0)+i.dx*.0049,-PI,PI)
-   s.tilt=clamp((s.tilt||0)+i.dy*.003,-.136,.79)
+   if(!s.cockpit){
+     s.pan=clamp((s.pan??0)+i.dx*.0049,-PI,PI)
+     s.tilt=clamp((s.tilt??0)+i.dy*.003,-.136,.79)
+   }
    if(i.tap('KeyR'))s.pan=s.tilt=0
+   s.orbit=damp(s.orbit??0,s.pan??0,i.dx?21:10,dt)
+   s.elevation=damp(s.elevation??0,s.tilt??0,i.dy?21:10,dt)
+   s.bankView=damp(s.bankView??0,s.roll,8.7,dt)
+   const vibration=s.started&&!s.air?Math.min(1,s.velocity/26)*.023*sin(t*43):0
+   const touchdown=s.landed&&!s.onGround
+   if(touchdown)s.touchTime=t
+   s.onGround=s.landed
+   const bounce=s.landed?.051*Math.min(3,s.impact)*sin((t-s.touchTime)*17)*Math.exp(-5*(t-s.touchTime)):0
    const up=sin(s.pitch),far=s.cockpit?0:camera.aspect<1?26:17.5
-   camera.fov=s.cockpit?78:58;camera.updateProjectionMatrix()
-   camera.position.set(s.x-sin(s.heading)*far,s.y+(s.cockpit?2.84:6.4)-far*up*.48,s.z+cos(s.heading)*far)
+   camera.fov=damp(camera.fov,s.cockpit?78:58+Math.min(3,s.velocity*.047),13,dt||1);camera.updateProjectionMatrix()
+   camera.position.set(s.x-sin(s.heading)*far,s.y+vibration+bounce+(s.cockpit?2.84:6.4)-far*up*.48,s.z+cos(s.heading)*far)
    camera.rotation.set((s.cockpit?-.061:-.166)+s.pitch*.75,-s.heading,-s.roll*(s.cockpit?1:.31),'YXZ')
    if(!s.cockpit){
-     const a=s.heading+s.pan+(!active&&t===0?.69:0)
-     const h=.25+s.tilt
-     camera.position.set(s.x-sin(a)*far*cos(h),s.y+1.45+far*sin(h)-up*far*.38,s.z+cos(a)*far*cos(h))
+     const a=s.heading+s.orbit+(!active&&t===0?.69:0)
+     const h=.25+s.elevation
+     camera.position.set(s.x-sin(a)*far*cos(h),Math.max(ground+1.3,s.y+1.45+vibration+bounce+far*sin(h)-up*far*.38),s.z+cos(a)*far*cos(h))
      camera.lookAt(s.x,s.y+2.24,s.z)
-     camera.rotateZ(-s.roll*.33)
+     camera.rotateZ(-s.bankView*.33)
    }
    gates.forEach((g,k)=>{
      g.visible=k>=s.index&&k<s.index+2&&k<plan.length
@@ -268,7 +278,7 @@ export function create(ctx){
     flight:{final:s.air&&s.index>=plan.length-1&&s.z>tz&&s.z-tz<1450,
      off:s.x-tx,above:s.y-ground-Math.max(0,(s.z-tz-265)*.095),bank:s.roll,pitch:s.pitch,hdg:(Math.round(s.heading*180/PI)%360+360)%360,vs:s.vs.toFixed(1)},
     prompt:s.warning?l('空速过低','LOW SPEED'):s.landed?l('空格 · 刹车','Space · Brake'):null,
-    controls:[...(s.plan?[['ShiftLeft','×6']]:[]),['KeyW',l('油门+','PWR+')],['KeyS',l('油门−','PWR−')],['Space',l('刹车','Brake')],['KeyV',l('视角','View')],['KeyF',l('辅助','Assist')]]
+    controls:[...(!s.cockpit&&(Math.abs(s.pan??0)>.06||Math.abs(s.tilt??0)>.04)?[['KeyR',l('回正','Center')]]:[]),...(s.plan?[['ShiftLeft','×6']]:[]),['KeyW',l('油门+','PWR+')],['KeyS',l('油门−','PWR−')],['Space',l('刹车','Brake')],['KeyV',l('视角','View')],['KeyF',l('辅助','Assist')]]
    }
  }}
 }

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {lowMist} from './elements.js'
 import {pavement} from './guide.js'
 import {nightMarket} from './night.js'
+import {approach,rayPick} from './forage.js'
 import {storefronts} from './storefront.js'
 import {wetStreet,facades} from './street.js'
 import {shadowDisc} from '../worlds/craft.js'
@@ -191,12 +192,14 @@ export function create(ctx){
  }
  const pulse=part(scene,'ring','#47feff',0,.16,0,1,1,2,true)
  pulse.rotation.x=PI/2
- let station,grid
+ const action={order:null}
+ let station,grid,remaining
  let s,p,done,roam,remain,cooldown,peace,focus,nearest,speed,hurt
  function reset(m){
    s={x:0,y:0,z:13,yaw:0,pitch:.096};p=null;done=[];roam=!!m
    station=0;grid=new Set()
    try{for(const n of JSON.parse(localStorage.getItem('veil-stations')||'[]'))if(atlas.veil.sites[n]&&n>0)grid.add(n)}catch{ /* optional */ }
+   action.order=null;remaining=0
    remain=155;cooldown=peace=0;focus=0;nearest=0;speed=0;hurt=0
  }
  function step(dt,t,active){
@@ -220,8 +223,19 @@ export function create(ctx){
        if(value==='pass'){done.push(focus);p=null;peace=t+4;ping(l('已接通','Linked')+' '+done.length+'/3')}
      }
    }else{
-     aim(s,i,dt)
-     speed=walk(s,i,dt,(i.has('ShiftLeft')||i.has('ShiftRight'))?(roam?21:9.5):5.65,(x,z)=>{
+     const list=done.length===3?[3,4]:[0,1,2].filter(k=>!done.includes(k))
+     if(i.pick&&!roam){
+       const clicked=rayPick(camera,i.pick,list.flatMap(k=>[{g:targets[k].o,k},{g:targets[k].g,k}]))
+       action.order=null
+       if(clicked){
+         const item=targets[clicked.k]
+         if(hypot(item.x-s.x,item.z-s.z)<=32)action.order={item,range:3.19,remaining:7.5,k:clicked.k}
+         else ping(l('靠近目标后点选','Move closer to select'),false)
+       }
+     }
+     const input=approach(s,action,i,dt)
+     aim(s,input,dt)
+     speed=walk(s,input,dt,(i.has('ShiftLeft')||i.has('ShiftRight'))?(roam?21:9.5):5.65,(x,z)=>{
        if(!passable(x,z))return false
        return !targets.some(o=>hypot(o.x-x,o.z-z)<.66)
      })
@@ -234,12 +248,13 @@ export function create(ctx){
      if(i.tap('Space')&&t>=cooldown){
        peace=t+4.6;cooldown=t+8
        ping(l('脉冲已释放','Pulse released'))
-     }
-     const list=done.length===3?[3,4]:[0,1,2].filter(k=>!done.includes(k))
+     }else if(i.tap('Space'))ping(l('脉冲冷却 ','Cooling down ')+Math.ceil(cooldown-t)+' s',false)
      const distance=j=>hypot(targets[j].x-s.x,targets[j].z-s.z)
-     focus=list.sort((a,b)=>distance(a)-distance(b))[0]
+     focus=action.order?.k??list.sort((a,b)=>distance(a)-distance(b))[0]
      nearest=distance(focus)
-     if(active&&!roam&&i.tap('KeyF')){
+     const connect=action.order?.ready&&focus<3
+     if(action.order?.ready)action.order=null
+     if(active&&!roam&&(i.tap('KeyF')||connect)){
        if(nearest>3.9)ping(l('靠近目标后交互','Move within 4 m'),false)
        else if(focus<3){p=puzzle(done.length+3);speed=0}
        else finish(true,focus===3?l('密信已归还','Letter returned'):l('全城广播','Citywide broadcast'),focus===3?l('你把唯一的副本交还给了委托人。','You returned the only copy to the client.'):l('车站亮起，所有人都听到了那段录音。','The station lit up. The whole city heard the recording.'))
@@ -252,12 +267,17 @@ export function create(ctx){
    drones.forEach(({dr,lamp},j)=>{
      const x=j===0?2.7*sin(t):j===1?33.6:j===2?-33:33*sin(t*.23)
      const z=j===3?-34:-23+28*sin(j*1.8+t*.27)
-     dr.position.set(x,peace>t?6.43:1.98+.31*sin(t*2+j),z)
+     const altitude=peace>t?6.43:1.98+.31*sin(t*2+j)
+     const h=dr.position.y||altitude
+     dr.position.set(x,h+(altitude-h)*(1-Math.exp(-dt*5.4)),z)
+     dr.rotation.z=.11*sin(j*.74+t*1.6)
+     dr.rotation.x=.074*Math.cos(j+t*1.7)+.081*(altitude-dr.position.y)
      dr.rotation.y=Math.atan2(s.x-x,s.z-z);lamp.position.copy(dr.position);lamp.position.y+=.42
      if(active&&!roam&&!p&&t>=peace&&t>=hurt&&hypot(s.x-x,s.z-z)<3.22){
        hurt=t+3.8;remain-=8;ping(l('暴露 · 减 8 秒','Spotted · −8 s'),false)
      }
    })
+   remaining=Math.ceil(Math.max(0,cooldown-t))
    pulse.visible=cooldown-t>6.9;pulse.scale.setScalar(.6+(8+t-cooldown)*12);pulse.position.set(s.x,.16,s.z)
    pink.position.set(s.x+3,3,s.z-4);cyan.position.set(s.x-4,4,s.z-2)
    look(camera,s,1.66+sin(t*10)*speed*.004)
@@ -275,9 +295,9 @@ export function create(ctx){
      goal:roam?l('外围车站 ','Stations ')+grid.size+'/8':p?l('重现信号','Repeat the pattern'):done.length===3?l('南侧归还 · 北侧广播','South: return · North: broadcast'):l('前往中继器','Find relay')+' 0'+(focus+1),
      bearing:roam?null:heading(target.x-s.x,target.z-s.z,s.yaw),distance:Math.round(nearest),
      stats:roam?[]:[[l('末班车','Train'),Math.max(0,Math.ceil(remain))+' s',remain/155],['EMP',Math.ceil(max(0,cooldown-ctx.time))+' s',clamp(1-(cooldown-ctx.time)/8,0,1)]],
-     prompt:roam&&station&&!p?(grid.has(station)?l('本站已接通','Online'):l('F · 接通本站','F · Link station')):!roam&&!p&&nearest<3.9?l('F · ','F · ')+(focus<3?l('接通信号','Link'):focus===3?l('归还密信','Return'):l('公开录音','Broadcast')):null,
+     prompt:action.order?l('正在靠近 · 移动可取消','Approaching · Move to cancel'):roam&&station&&!p?(grid.has(station)?l('本站已接通','Online'):l('F · 接通本站','F · Link station')):!roam&&!p&&nearest<3.9?l('F · ','F · ')+(focus<3?l('接通信号','Link'):focus===3?l('归还密信','Return'):l('公开录音','Broadcast')):null,
      puzzle:p?{...p,flash:p.reveal&&p.t>.34&&(p.t-.34)%.65<.48?p.code[Math.floor((p.t-.34)/.65)]:-1}:null,
-     controls:[['KeyF',l('交互','Use')],['Space',l('脉冲','Pulse')],['ShiftLeft',l('冲刺','Dash')]],reticle:true
+     controls:[['KeyF',l('交互','Use')],['Space',remaining?l('冷却 ','Wait ')+remaining+'s':l('脉冲','Pulse')],['ShiftLeft',l('冲刺','Dash')]],reticle:true
    }
  }}
 }

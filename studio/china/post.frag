@@ -1,0 +1,25 @@
+#version 330
+in vec2 uv;
+uniform sampler2D rawScene;
+uniform float sec;
+uniform int scene;
+uniform vec2 resolution;
+out vec4 frag;
+void main(){
+ vec3 c=texture(rawScene,uv).rgb;
+ vec3 bloom=vec3(0.);
+ for(int i=0;i<20;i++){
+  float a=float(i)*2.4;
+  vec2 d=vec2(sin(a),cos(a))*float(i+1)*1.44/resolution;
+  bloom+=max(texture(rawScene,uv+d).rgb-.84,vec3(0.));
+ }
+ c+=bloom*(scene==5||scene==6?.073:.043);
+ c=(c-.35)*1.13+.35;
+ if(scene!=5&&scene!=6)c*=.925;
+ c=max(c,vec3(0.));
+ c=pow(c,vec3(.95,1.,.99));
+ c*=1.02-.59*dot(uv-.5,uv-.5);
+ float grain=fract(52.982*fract(dot(uv*resolution+sec,vec2(.06711,.005837))));
+ c+=.024*(grain-.5);
+ frag=vec4(c,1.);
+}

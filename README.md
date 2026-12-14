@@ -4,6 +4,13 @@
 
 ## 精选作品
 
+- [中国 · 山河有信](https://20203022.github.io/projects/china/) 以八段三维场景和原创配乐串联山河与城市。[制作说明](studio/china/)
+- [长风行 · 云岭](https://20203022.github.io/projects/valley/) 在山野间滑翔并寻找风印。
+- [霓虹夜行](https://20203022.github.io/projects/neon/) 支持雨夜自由驾驶和六站计时挑战。
+- [深蓝档案](https://20203022.github.io/projects/blue/) 通过三维导航和定深停留扫描遗迹。
+
+三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test worlds.test.mjs flight.test.mjs`。
+
 - [鹈鹕骑行测试](https://20203022.github.io/projects/pelican/) 支持踏频拖动、变速和独立 SVG 下载。
 - [云际邮航](https://20203022.github.io/projects/skymail/) 是一款可使用键盘和触控操作的三维飞行游戏。
 - [TONE 01](https://20203022.github.io/projects/tone/) 是一支 30 秒的概念音响短片，配乐和画面都由代码生成。

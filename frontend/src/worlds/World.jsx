@@ -1,0 +1,92 @@
+import {useEffect,useRef,useState} from 'react'
+import {useLanguage} from '../context/useLanguage'
+import {journeys} from './atlas'
+import {startWorld} from './play'
+import Icon from '../portfolio/Icon'
+import './world.css'
+
+function Trigger({task,title,send}){return <button onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);send(task,true)}} onLostPointerCapture={()=>send(task,false)} onContextMenu={e=>e.preventDefault()}>{title}</button>}
+function Stick({send}){
+ const thumb=useRef(null)
+ function position(e){
+  const r=e.currentTarget.getBoundingClientRect()
+  let x=(e.clientX-r.left)/r.width*2-1,z=1-(e.clientY-r.top)/r.height*2
+  const n=Math.max(1,Math.hypot(x,z));x/=n;z/=n
+  thumb.current.style.transform='translate('+x*32+'px,'+-z*32+'px)'
+  send('stick',[x,z])
+ }
+ return <div className="world-stick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);position(e)}}
+  onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))position(e)}}
+  onLostPointerCapture={()=>{thumb.current.style.transform='';send('stick',[0,0])}}><i ref={thumb}/></div>
+}
+function MapView({atlas,hud,send,full,zh}){
+ const coord=n=>50+n*49/atlas.range+'%'
+ return <div className={'world-map'+(full?' big':'')}>
+  {atlas.stops.map(([x,z,cn,en],i)=><button key={i} aria-label={zh?cn:en} disabled={hud.found.includes(i)} onClick={()=>send('select',i)}
+   className={i===hud.selected?'selected':''} style={{left:coord(x),top:coord(z)}}>
+   {hud.found.includes(i)?'✓':i+1}</button>)}
+  <div className="map-ship" style={{left:coord(hud.x),top:coord(hud.z),transform:'translate(-50%,-50%) rotate('+hud.yaw+'rad)'}}>▲</div>
+ </div>
+}
+export default function World({project,wide}){
+ const canvas=useRef(null),engine=useRef(null),[hud,report]=useState(null),[error,fail]=useState(false)
+ const {lang}=useLanguage(),zh=lang==='zh',n=zh?0:1
+ const {id}=project,atlas=journeys[id]
+ const [map,open]=useState(false),[started,start]=useState(false)
+ useEffect(()=>{
+  let game
+  try{game=startWorld(canvas.current,id,report);engine.current=game}catch(e){
+   console.warn('3D initialization failed',e)
+   requestAnimationFrame(()=>fail(true))
+  }
+  return ()=>{game?.dispose();engine.current=null}
+ },[id])
+ function send(task,value){
+  if(task==='select'&&map){engine.current?.command('select',value);task='continue';value=undefined}
+  if(['home','continue','reset','race','free'].includes(task)){
+    if(!wide)canvas.current.scrollIntoView({behavior:'instant',block:'center'})
+    start(true);open(false)
+  }
+  engine.current?.command(task,value)
+ }
+ function toggleMap(){if(!map)send('pause');open(!map)}
+
+ const text=(cn,en)=>zh?cn:en
+ return <div className={'world '+id}>
+   <canvas tabIndex={-1} aria-label={project.title[n]} ref={canvas}/>
+   {error?<div className="world-menu"><h2>WebGL 2</h2><p>{text('当前浏览器没有可用的三维渲染环境，请在启用了硬件加速的浏览器打开。','Open this world in a browser that supports WebGL 2 with hardware acceleration.')}</p></div>:!hud?<div className="world-loading">LOADING …</div>:<>
+    {!hud.running&&!map&&<div className="world-menu">
+      {hud.best>0&&<small>{text('最佳用时','Best time')} · {hud.best.toFixed(1)} s</small>}
+      <small>{hud.completed?'06 / 06 · COMPLETE':project.en}</small>
+      <h2>{hud.completed?text('探索完成','Journey complete'):started?text('已暂停','Paused'):project.title[n]}</h2>
+      <p>{hud.trial&&hud.completed?text('本次 '+hud.raceTime.toFixed(1)+' 秒 · 最佳 '+hud.best.toFixed(1)+' 秒',hud.raceTime.toFixed(1)+' s · Best '+hud.best.toFixed(1)+' s'):hud.completed?text('六处坐标已全部记录。继续自由探索，或重置进度再来一次。','All six sites are logged. Keep exploring or reset your journey.'):project.summary[n]}</p>
+      <div><button className="world-play" onClick={()=>send(hud.trial&&hud.completed?'free':'continue')}>{started||hud.found.length?text('继续探索','Resume'):text('进入世界','Enter world')}<Icon name="arrow" size={18}/></button>
+       <button onClick={toggleMap}>{text('地图','Map')} · {hud.found.length}/6</button>
+       {id==='neon'&&<button onClick={()=>send('race')}>{text(hud.trial?'重新计时':'计时挑战',hud.trial?'Restart trial':'Time trial')}</button>}
+       {hud.trial?<button onClick={()=>send('free')}>{text('自由驾驶','Free drive')}</button>:started&&<button onClick={()=>send('home')}>{text('返回起点','Respawn')}</button>}
+      </div>
+      {!hud.trial&&!!hud.found.length&&<button className="world-reset" onClick={()=>{if(confirm(text('清除本地图的探索记录？','Reset progress for this world?')))send('reset')}}>{text('重置进度','Reset progress')}</button>}
+    </div>}
+    {map&&<div className="world-chart"><div className="world-panel">
+      <div><h3>{text('探索地图','World map')}</h3><button onClick={toggleMap} aria-label={text('关闭地图','Close map')}><Icon name="close"/></button></div>
+      <MapView full atlas={atlas} hud={hud} send={send} zh={zh}/>
+      <div className="map-sites">{atlas.stops.map((p,i)=><button key={i} aria-pressed={hud.selected===i} disabled={hud.found.includes(i)} onClick={()=>send('select',i)}>{hud.found.includes(i)?'✓':i+1} · {p[n+2]}</button>)}</div>
+    </div></div>}
+    {hud.running&&<>
+     <div className="world-mission"><small>{project.en}  / {hud.found.length} · 6</small>
+      <b>{hud.goal?<><span className="needle" style={{transform:'rotate('+hud.direction+'rad)'}}>↑</span> {hud.goal[n+2]} {hud.range} m</>:text('自由探索','Free exploration')}</b>
+      <span>{hud.progress>0?text('扫描中 ','Scanning ')+Math.floor(hud.progress*100)+'%':atlas.goal[n]}</span>
+     </div>
+     <div className="world-buttons"><button aria-label={text('地图','Map')} onClick={toggleMap}><Icon name="book"/></button>
+     <button onClick={()=>send('pause')} aria-label={text('暂停','Pause')}><Icon name="pause"/></button></div>
+     {hud.notice&&<div className="world-notice">{text('已记录','Logged')} · {atlas.stops[hud.index][n+2]}</div>}
+     <div className="world-radar"><MapView atlas={atlas} hud={hud} send={send} zh={zh}/></div>
+     <div className="readout">{hud.trial&&<span>{hud.raceTime.toFixed(1)} s</span>}{id==='blue'?text('深度 ','Depth ')+Math.round(8-hud.y)+' m':hud.pace+' km/h'}{id==='blue'&&hud.goal?<span>{text('目标 ','Target ')}{8-hud.goal[4]} m</span>:null}</div>
+     <Stick send={send}/><div className="world-buttons mobile-actions">{<Trigger send={send} task="boost" title={atlas.boost[n]}/>}{<Trigger send={send} task="action" title={atlas.verb[n]}/>}{id==='blue'&&<Trigger send={send} task="lower" title={text('下潜','Dive')}/>}</div>
+    </>}
+    {hud.running&&<button type="button" className="audio-switch" aria-pressed={hud.sounding} onClick={()=>send('sound')}>{text('音效','Audio')} · {hud.sounding?'ON':'OFF'}</button>}
+    {!map&&<button type="button" className="photo-btn" onClick={()=>send('photo')} title={text('保存游戏画面','Save frame')} aria-label={text('保存游戏画面','Save frame')}>
+     <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.75" fill="none"><path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/></svg></button>}
+   </>}
+ </div>
+}

@@ -14,27 +14,30 @@ export const features=[
  },
  {
   id:'valley',world:true,en:'MOUNTAIN WIND',type:['02 / OPEN WORLD','02 / OPEN WORLD'],title:['长风行 · 云岭','Mountain Wind'],tags:['探索','3D','WebGL 2'],repo,
-  summary:['披上赤色斗篷，越过山门和林海。借风滑翔，在群山间寻找六枚风印。','Run through the hills in a red cloak. Glide across the valley and find six seals among the shrines.'],
+  summary:['掠过牌坊与塔尖，挑战连续穿过 15 道风环。也可以沿灯笼小径寻找六枚风印。','Chain 15 rings above a valley of pagodas, or follow the lanterns to find six seals.'],
   hint:['WASD 或方向键移动，拖动画面或按 Q / E 转向。Shift 疾跑，空格跳跃，按住空格在下降时滑翔。手机使用左侧摇杆与右侧动作键。P 暂停。','Move with WASD or arrows. Drag or use Q / E to turn. Shift runs, Space jumps and holding Space opens the glider on descent. Touch controls are on screen. P pauses.'],
   details:[
+   ['风环连击','Chain the rings','穿云挑战中，左右控制方向，按住空格或踏风抬升。右侧白线代表当前高度，金色区间是下一环的高度。正中环心和加速穿环都有额外分数。','Steer left and right and hold Space or Glide to rise. Keep the white line in the gold altitude band. Hit the centre or boost through a ring for bonus points.'],
    ['沿山门出发','Through the pass','穿过第一座山门，沿着浮动的金色菱形寻找风印。打开地图可以选择其余目标，接近风印后自动记录。','Find the floating golden seals. Select a destination on the map or explore freely. Passing close to a seal logs it.'],
    ['林间借风','Catch the wind','从高地起跳，下降时展开滑翔翼。角色的步幅、披风和双翼会随着速度与动作变化。','Leap from a hill and hold the jump control to glide. Your stride, cloak and wings respond to movement.']
   ]
  },
  {
   id:'neon',world:true,en:'AFTER RAIN',type:['03 / URBAN DRIVE','03 / URBAN DRIVE'],title:['霓虹夜行','After Rain'],tags:['驾驶','3D','WebGL 2'],repo,
-  summary:['在倒映霓虹的雨夜街区自由驾驶。选择自己的路线，漂移过弯，点亮城市中继站。','Drive freely through rain-slicked city blocks. Choose a route, drift through corners and light up the relays.'],
+  summary:['在雨夜街区与青色赛车竞逐两圈。过弯漂移积攒增压，出弯后冲刺。','Race the cyan car over two laps of rain-slick streets. Drift through corners to charge your boost.'],
   hint:['W / S 加速和倒车，A / D 转向，Shift 增压，空格手刹漂移。手机摇杆向前推并左右转动，拖动画面环顾四周。P 暂停。','W / S accelerate and reverse, A / D steer, Shift boosts, Space engages the handbrake. Push the mobile stick forward and steer sideways. P pauses.'],
   details:[
+   ['抢先冲线','Beat the rival','沿箭头右转，抢在青色对手前完成两圈。跟在对手身后可利用尾流回充，蓝色增压带和手刹漂移也能回充。碰撞损失能量，按 R 回到上一道门。','Turn right at each arrow. Draft behind the rival, drift or cross a blue strip to refill your boost. Impacts drain energy. Press R to reset at the last gate.'],
    ['午夜路网','Midnight circuit','六个中继站分布在不同街区。沿街道驾驶，留意方向箭头，在路口提前减速。自由模式可以随时停车拍照，计时挑战会单独记录跑完六站的最佳用时。','Six relays await across the city. Follow the compass and slow down before corners. Try a timed run for a local best or stop for photos in free drive.'],
    ['雨后的光','Reflected light','路面使用低分辨率反射相机与细小的扰动纹理。移动时，建筑轮廓、灯带和车身会一起倒映在街道上。','A reflection camera and a fine distortion pattern place towers, lights and the moving car in the wet asphalt.']
   ]
  },
  {
   id:'blue',world:true,en:'PELAGIC',type:['04 / OCEAN EXPEDITION','04 / OCEAN EXPEDITION'],title:['深蓝档案','Pelagic'],tags:['潜航','3D','WebGL 2'],repo,
-  summary:['驾驶一艘小型潜航器，在珊瑚、鱼群与鲸的身影之间，扫描海床上散落的古代遗迹。','Pilot a compact sub through coral, shoals and whale habitats. Scan six ruins at different depths.'],
+  summary:['下潜到沉船附近，回收三枚记录舱。在氧气用完前穿过水母群，返回母港。','Recover three cores among the wrecks. Navigate the jellies and get home before your oxygen runs out.'],
   hint:['WASD 移动，拖动视角或按 Q / E 转向。空格上浮，C 下潜，Shift 推进。靠近光标后停留约 1.5 秒完成扫描。手机使用摇杆和深度按钮。P 暂停。','WASD moves, drag or Q / E turns, Space rises, C dives and Shift boosts. Hover close to a beacon for about 1.5 seconds to finish a scan. P pauses.'],
   details:[
+   ['打捞与返航','Salvage and extraction','在金色目标附近按住 R 或打捞键 1.2 秒。三枚记录舱可以自由选择顺序。绿色气泡补氧，红色水母会消耗氧气。集齐后跟随箭头返回母港。','Hold R or Recover for 1.2 seconds near a core. Recover all three in any order, collecting air at green markers and avoiding red jellyfish. Follow the arrow back to base.'],
    ['三维导航','Three-dimensional navigation','地图给出水平方位，屏幕下方显示当前深度和目标深度。抵达标记附近后松开推进键，观察扫描进度。','The map shows horizontal positions. Match the displayed target depth, release thrust and watch the scan complete.'],
    ['海床与鱼群','Beneath the surface','水下光斑沿海床起伏。鱼群的尾部由周期函数驱动，鲸的尾鳍绕脊柱上下摆动。','Moving light plays across the seafloor. Small fish beat their tails sideways while the whale flexes its flukes vertically.']
   ]

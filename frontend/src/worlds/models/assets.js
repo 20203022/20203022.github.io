@@ -2,21 +2,31 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import {sets} from '../places.js'
 import { dropScene } from '../craft.js'
 
 // Each route requests only its own asset. The lighting probe is shared across games.
 export async function loadAssets(id,signal) {
-  const read = async name => {
-    const res = await fetch('/worlds/models/'+name, {signal})
+  const read = async (name,dir='models') => {
+    const res = await fetch('/worlds/'+dir+'/'+name, {signal})
     if (!res.ok) throw Error('Failed to load '+name)
     return res.arrayBuffer()
   }
-  const [binary,probe] = await Promise.all([read(id+'.glb'),read('studio.hdr')])
+  const [binary,probe,...locations] = await Promise.all([
+    read(id+'.glb'),read('studio.hdr'),
+    ...sets[id].map(name=>read(name+'.glb','places').catch(()=>null))
+  ])
   signal.throwIfAborted()
   const env = new HDRLoader().parse(probe)
-  const {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(binary,'')
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const {scene} = await loader.parseAsync(binary,'')
+  const places=await Promise.all(locations.map(async data=>{
+    if(!data)return null
+    try{return (await loader.parseAsync(data,'')).scene}catch{return null}
+  }))
   if (signal.aborted) {
     dropScene(scene)
+    places.filter(Boolean).forEach(dropScene)
     signal.throwIfAborted()
   }
   const studio = new T.DataTexture(env.data,env.width,env.height,T.RGBAFormat,env.type)
@@ -34,5 +44,5 @@ export async function loadAssets(id,signal) {
     m.envMapIntensity=id==='neon'?.72:.42
     if(m.map)m.map.anisotropy=8
   })
-  return {asset:scene,studio}
+  return {asset:scene,studio,places}
 }

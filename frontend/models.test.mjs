@@ -156,3 +156,29 @@ test('model loader reports an unavailable asset before starting WebGL',async t=>
   t.mock.method(globalThis,'fetch',async()=>({ok:false,status:404}))
   await assert.rejects(loadAssets('neon',new AbortController().signal),/Failed to load/)
 })
+
+test('all seven landscape models decode with finite geometry and embedded maps', async t=>{
+  globalThis.self=globalThis
+  globalThis.document={createElement:canvasStub}
+  globalThis.createImageBitmap=async blob=>{
+    assert.ok(blob.size>0)
+    return {width:1,height:1,close(){}}
+  }
+  t.after(()=>{
+    delete globalThis.self
+    delete globalThis.document
+    delete globalThis.createImageBitmap
+  })
+  const {sets}=await import('./src/worlds/places.js')
+  const models=Object.values(sets).flat()
+  assert.equal(models.length,7)
+  for (const key of models) {
+    const bytes=await readFile(new URL('public/worlds/places/'+key+'.glb',import.meta.url))
+    const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
+    checkMeshes(scene)
+    const mesh=scene.getObjectByProperty('isMesh',true)
+    assert.ok(mesh.material.map&&mesh.material.normalMap,key)
+    dropScene(scene)
+  }
+})

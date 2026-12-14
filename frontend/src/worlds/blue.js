@@ -1,3 +1,4 @@
+import {reef} from './places.js'
 import {nautilus} from './models/nautilus'
 import {seaGarden} from './models/scenery'
 import {ecosystem} from './models/life'
@@ -84,6 +85,7 @@ export function blue(scene,map){
   }
  }
  finish()
+ reef(scene,bottom,map)
  const animateLife=ecosystem(scene,map),sway=seaGarden(scene,roots)
  const sub=nautilus(scene,map),dots=weather(scene,820,'#c5ffff',47,28,.083,-1.4)
  const s={x:0,z:8,y:-10,dy:0,pace:0,face:0,lean:0}

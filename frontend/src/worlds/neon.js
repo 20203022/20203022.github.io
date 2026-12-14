@@ -1,9 +1,11 @@
+import {drive} from './drive.js'
+import {district,centralBlock} from './places.js'
 import {boulevard,commuter} from './models/scenery'
 import {grandTourer} from './models/premium'
 import {coupe} from './models/coupe'
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
-import {batch,glow,weather,atmosphere,PI,exp,random,sin,cos,abs,floor,clamp,damp,smoothTurn} from './craft'
+import {batch,glow,weather,atmosphere,PI,exp,random,sin,cos,floor,smoothTurn} from './craft'
 
 const cyan='#28f6ff',pink='#ff328b',orange='#ffae38'
 function billboard(scene,x,y,z,angle,text,c){
@@ -55,6 +57,11 @@ export function neon(scene,map){
   }
   for(let u of [-1,1])for(let v of [-1,1]){
    const a=x+u*10,b=z+v*10,h=15+r()**2*92,wide=14+r()*6
+   const city=scene.userData.places
+   if(city?.every(Boolean)&&centralBlock(x,z)){
+     add('box','#14152d',a,1.63,b,20,3.27,20)
+     continue
+   }
    add('box','#191c3c',a,h/2,b,wide,h,wide)
    add('box',accent,a,h,b,wide+.07,.22,wide+.07,0,0,0,true)
    add('box',accent,a+u*wide/2, h/2,b+v*wide/2,.175,h,.175,0,0,0,true)
@@ -85,7 +92,7 @@ export function neon(scene,map){
   }
  }
  finish()
- boulevard(scene)
+ district(scene);boulevard(scene)
  const car=scene.userData.asset?grandTourer(scene,map):coupe(scene,map),sedan=commuter()
  // Long light trails from passing traffic on the cross streets.
  const traffic=Array.from({length:13},(_,i)=>{
@@ -101,25 +108,14 @@ export function neon(scene,map){
  const ambient=new T.PointLight(0xf8b986,44,14);scene.add(ambient)
  const rain=weather(scene,1200,'#aaebff',35,19,.051,19)
  const s={x:0,z:27,y:0,face:0,steer:0,pace:0,heading:0}
- const distanceToRoad=n=>n-64*Math.round(n/64)
  return {sky,s,radius:204,ground:()=>0,dispose:()=>street.dispose(),update(dt,i,cam,t){
-   const brake=i.action,vmax=i.boost?52:35
-   s.pace=damp(s.pace,i.z>=0?vmax*i.z:12*i.z,brake?3:i.z?1.8:.84,dt)
-   s.steer=damp(s.steer,i.x,11,dt)
-   s.face+=s.steer*dt*(brake?2.65:1.72)*clamp(abs(s.pace)/6,0,1)*(s.pace<0?-1:1)
-   s.heading+=smoothTurn(s.heading,s.face)*(1-exp(-dt*(brake?2.8:8)))
+   drive(s,i,dt)
    traffic.forEach((g,j)=>{
      const dir=j%2===1?-1:1
      g.position.set(dir*((t*(8+j%6)+j*81.82)%440-220),0,(j%7-3)*64+dir*3.65)
      const range=Math.hypot(g.position.x-s.x,g.position.z-s.z)
-     g.visible=range>5&&range<147
+     g.visible=!i.circuit&&range>5&&range<147
    })
-   const x=clamp(s.x+sin(s.heading)*s.pace*dt,-202,202),z=clamp(s.z-cos(s.heading)*s.pace*dt,-202,202)
-   if(abs(distanceToRoad(x))>8.69&&abs(distanceToRoad(z))>8.69){
-    if(abs(distanceToRoad(s.x))<=8.69)s.z=z
-    else s.x=x
-    s.pace*=.78
-   }else{s.x=x;s.z=z}
    if(!i.look)i.yaw+=smoothTurn(i.yaw,s.heading)*(1-exp(-dt*4.1))
    car(s,i,dt);rain(dt,s.x,0,s.z)
    ambient.position.set(s.x,4,s.z)

@@ -1,3 +1,5 @@
+import {newRun,prepare,advanceRun,goalOf,recovery,turnAssist,targetAngle} from './missions.js'
+import {buildCourse} from './course.js'
 import {inspectModel} from './models/inspect'
 import {reflections} from './models/tools'
 import {soundscape} from './sound'
@@ -16,6 +18,7 @@ export function startWorld(canvas,id,report,assets){
  const scene=new T.Scene()
  scene.userData.studio=assets?.studio??reflections(id)
  scene.userData.asset=assets?.asset
+ scene.userData.places=assets?.places
  let inspection=null
  const camera=new T.PerspectiveCamera(60,1,.085,960)
  const sprite=flareTexture()
@@ -44,6 +47,10 @@ export function startWorld(canvas,id,report,assets){
  let found=[]
  try{found=[...new Set(JSON.parse(localStorage.getItem(key)||'[]'))].filter(i=>Number.isInteger(i)&&world.stops[i])}catch{found=[]}
  let audio=null,sounding=false
+ let run=null,course=null
+ const scores=[0,0]
+ const recordKey=i=>'records-v1-'+id+'-'+i
+ for(const k of [0,1])try{scores[k]=Math.max(0,Number(localStorage.getItem(recordKey(k)))||0)}catch{ /* Optional */ }
  let trial=false,raceTime=0,best=0
  const saved=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
  try{best=Number(localStorage.getItem('night-lap-v1'))||0}catch{best=0}
@@ -61,12 +68,16 @@ export function startWorld(canvas,id,report,assets){
  function emit(){
    const goal=world.stops[selected]
    const direction=goal?Math.atan2(goal[0]-s.x,s.z-goal[1])-controls.yaw:0
-   report({detailed:!!assets,inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
+   const p=run&&goalOf(run)
+   const challenge=run?{...run,records:[...scores],goal:p,
+     delta:p?targetAngle(s,p,controls.yaw):0,
+     range:p?Math.round(Math.hypot(p.x-s.x,p.z-s.z,diving?p.y-s.y:0)):0}:null
+   report({challenge,records:[...scores],detailed:!!assets,inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
     x:s.x,y:s.y,z:s.z,yaw:controls.yaw,pace:Math.round(Math.abs(s.pace)*3.6),
     progress:progress.amount,notice:message?.end>t?message.text:'',index:message?.i})
  }
  function resetInputs(){
-   pointer=null;keys.clear();held.clear();stick=[0,0];controls.jump=false;controls.action=false;controls.boost=false;controls.lower=false;controls.x=0;controls.z=0
+   pointer=null;controls.recover=false;keys.clear();held.clear();stick=[0,0];controls.jump=false;controls.action=false;controls.boost=false;controls.lower=false;controls.x=0;controls.z=0
  }
  function pause(){
    if(!running)return
@@ -74,11 +85,27 @@ export function startWorld(canvas,id,report,assets){
  }
  const action=what=>{
    if(what==='pause')return pause()
-   if(what==='race'||what==='free'){
+   if(what==='retryGate'&&run){
+     recovery(run,s,controls);refresh=true;emit();return
+   }
+   const launching=what==='standard'||what==='expert'
+   if(launching||what==='free'||what==='race'){
+     if(course){
+       course.release()
+       course.root.traverse(o=>{if(o.isSprite)o.material.map=null})
+       course.root.removeFromParent()
+       dropScene(course.root);course=null
+     }
+     run=launching?newRun(id,what==='expert'):null
+     if(run)course=buildCourse(scene,run,sprite)
+     controls.course=null;controls.circuit=false
+   }
+   if(launching||what==='race'||what==='free'){
      trial=what==='race';raceTime=0
      found=trial?[]:[...new Set(saved())].filter(i=>Number.isInteger(i)&&world.stops[i])
    }
-   if(['home','reset','race','free'].includes(what)){
+   if(launching||['home','reset','race','free'].includes(what)){
+     controls.respawn=true;explicitLook=0
      if(what==='reset'){found=[];try{localStorage.removeItem(key)}catch{ /* Progress is optional when browser storage is blocked. */ }}
      Object.assign(s,initial);controls.yaw=0;controls.pitch=0;selected=choose(world,s,found);resetInputs()
      message=null;progress={index:-1,amount:0};refresh=true
@@ -95,8 +122,9 @@ export function startWorld(canvas,id,report,assets){
    if(inspection&&e.code==='Escape'){command('exitView');return}
    if(!running||e.ctrlKey||e.metaKey||e.altKey)return
    if(e.code==='Escape'||e.code==='KeyP'){pause();return}
+   if(run&&driving&&e.code==='KeyR'&&!e.repeat){action('retryGate');return}
    if(e.target.closest('input,textarea,select,dialog'))return
-   if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','KeyF','KeyC'].includes(e.code)){
+   if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','KeyF','KeyC','KeyR'].includes(e.code)){
     e.preventDefault()
     if(e.code==='Space'&&!e.repeat)controls.jump=true
     keys.add(e.code)
@@ -104,7 +132,7 @@ export function startWorld(canvas,id,report,assets){
  }
  const up=e=>keys.delete(e.code)
  const onPointer=e=>{
-   if(!running)return
+   if(!running||run&&skies)return
    canvas.setPointerCapture(e.pointerId)
    pointer={id:e.pointerId,x:e.clientX,y:e.clientY}
  }
@@ -162,6 +190,7 @@ export function startWorld(canvas,id,report,assets){
  function input(dt){
   controls.x=clamp(stick[0]+active('KeyD','ArrowRight')-active('KeyA','ArrowLeft'),-1,1)
   controls.z=clamp(stick[1]+active('KeyW','ArrowUp')-active('KeyS','ArrowDown'),-1,1)
+  controls.recover=held.has('recover')||keys.has('KeyR')
   controls.action=held.has('action')||keys.has('Space')
   controls.boost=held.has('boost')||active('ShiftLeft','ShiftRight')
   controls.lower=held.has('lower')||active('KeyC','KeyF')
@@ -171,9 +200,29 @@ export function startWorld(canvas,id,report,assets){
  }
  function render(dt){
    input(dt)
-   stage.update(dt,controls,camera,t);controls.jump=false
+   const priorStep=run?.step,priorFlash=run?.flash
+   if(run){
+     dt=prepare(run,s,controls,dt)
+     if(skies){controls.course=run;controls.yaw=0;controls.pitch=0}
+     if(driving){controls.circuit=true;turnAssist(run,s,controls)}
+   }
+   stage.update(dt,controls,camera,t);controls.jump=false;controls.respawn=false
+   if(run){
+     advanceRun(run,s,controls,dt)
+     if(run.flash!==priorFlash)audio?.cue(run.flash.good)
+     course.update(run,s)
+     if(run.status!=='play'&&running){
+       const ix=Number(run.hard)
+       if(run.status==='won'&&run.points>scores[ix]){
+         scores[ix]=run.points;run.record=true
+         try{localStorage.setItem(recordKey(ix),String(run.points))}catch{ /* Optional */ }
+       }
+       pause()
+     }
+     if(run.step!==priorStep||run.flash!==priorFlash)emit()
+   }
    stage.sky.position.copy(camera.position)
-   if(running){
+   if(running&&!run){
     progress=advance(world,s,found,progress,dt)
     if(progress.hit){
       const i=progress.index
@@ -193,7 +242,7 @@ export function startWorld(canvas,id,report,assets){
     }
    }
    targets.forEach(({base,top,beam},i)=>{
-     base.visible=!found.includes(i)
+     base.visible=!run&&!found.includes(i)
      beam.visible=i===selected;top.rotation.y=t*1.4;top.position.y=.31*sin(t*2+i)
    })
    renderer.render(scene,camera)
@@ -201,7 +250,7 @@ export function startWorld(canvas,id,report,assets){
  function loop(now){
    const real=Math.max(0,(now-last)/1000)
    last=now
-   if(running&&document.querySelector('dialog[open]'))pause()
+   if(running&&(document.hidden||document.querySelector('dialog[open]')))pause()
    if(inspection){
      if(refresh){
        inspection.draw()

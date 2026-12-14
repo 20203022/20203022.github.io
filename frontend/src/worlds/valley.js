@@ -1,3 +1,5 @@
+import {hillside} from './places.js'
+import {flight,skyway} from './missions.js'
 import {grove,trail,mountain} from './models/grove'
 import {blossom} from './models/scenery'
 import {wanderer} from './models/rig'
@@ -135,7 +137,9 @@ export function valley(scene,map){
    add('mountain','#21394e',sin(a)*l,peak*.58,cos(a)*l,radius*.94,peak*.88,radius*.8,a,.17*sin(a))
  }
  const structures=[[16,-76,1.43],[-56,14,1],[96,70,1.4],[-90,-104,1.26],[0,156,1],[-151,68,1.39],[140,-73,1]]
- for(const [x,z,s]of structures)shrine(add,x,z,s)
+ const [tower,gate,porch]=scene.userData.places??[]
+ for(const [x,z,s]of structures)if(s===1?!porch:!tower)shrine(add,x,z,s)
+ hillside(scene,land,map)
  for(let i=0;i<690;i++){
    const x=r()*416-208,z=r()*416-208,y=land(x,z)
    if(y<-5.5||abs(x-3*sin(z*.083))<6||hypot(x,z-12)<14||structures.some(([a,b])=>hypot(x-a,z-b)<10))continue
@@ -156,7 +160,7 @@ export function valley(scene,map){
    }
  }
  // Landmark gates straddle the road without blocking it.
- for(const z of [-19,-83,76,128]){
+ if(!gate)for(const z of [-19,-83,76,128]){
    const x=3*sin(z*.083),y=land(x,z)
    for(const d of [-1,1]){
     add('column','#ab2016',x+3.3*d,y+2,z,.31,8,.31)
@@ -224,6 +228,20 @@ export function valley(scene,map){
   update(dt,input,cam,t){
    current.value=t
    const {x,z}=s
+   if(input.course){
+     const run=input.course
+     if(dt>0)flight(run,s,input,dt,skyway)
+     else s.y=skyway(x,z)+run.alt-1
+     actor(s,s.f,t,true);updateGrass(s,t);leaves(dt,s.x,s.y-1,s.z)
+     shade.visible=false
+     sun.position.set(s.x+42,s.y+63,s.z-34);target.position.set(s.x,s.y,s.z)
+     const d=cam.aspect<1?10:7.7
+     cam.position.set(s.x-.15*run.v,s.y+2.64,s.z+d)
+     cam.lookAt(s.x+.081*run.v,s.y+1.41,s.z-9)
+     return
+   }
+   shade.visible=true
+   if(input.respawn)grounded=true
    const walking=min(1,hypot(input.x,input.z))
    const gliding=input.action&&!grounded&&s.vy<0
    s.pace=damp(s.pace,walking*(input.boost?16:9.2),8,dt)

@@ -58,7 +58,14 @@ export function soundscape(id){
   master.gain.setTargetAtTime(value ? .68 : .0001,now,.04)
   if(value)ctx.resume().catch(()=>{})
  }
- return {enable,update,chime(){
+ return {enable,update,
+  cue(good){
+    if(!on)return
+    const now=ctx.currentTime
+    const notes=good?[660,990,1320]:[310,186]
+    notes.forEach((f,k)=>bell(f,now+.058*k,.068,.3))
+  },
+  chime(){
    if(on)[523.25,659.25,784,1046.5].forEach((f,k)=>bell(f,ctx.currentTime+k*.08,.078,.82))
  },close(){ctx.close().catch(()=>{})}}
 }

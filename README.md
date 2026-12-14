@@ -5,13 +5,13 @@
 ## 精选作品
 
 - [中国 · 山河有信](https://20203022.github.io/projects/china/) 以八段三维场景和原创配乐串联山河与城市。[制作说明](studio/china/)
-- [长风行 · 云岭](https://20203022.github.io/projects/valley/) 在山野间滑翔并寻找风印。
-- [霓虹夜行](https://20203022.github.io/projects/neon/) 支持雨夜自由驾驶和六站计时挑战。
-- [深蓝档案](https://20203022.github.io/projects/blue/) 通过三维导航和定深停留扫描遗迹。
+- [长风行 · 云岭](https://20203022.github.io/projects/valley/) 御风穿云共 15 道风环。过环中心与连续命中会加分。自由探索保留六枚风印。
+- [霓虹夜行](https://20203022.github.io/projects/neon/) 支持双圈竞速、雨夜自由驾驶和六站计时。跟车、漂移和路面增压带可以回充。
+- [深蓝档案](https://20203022.github.io/projects/blue/) 可在氧气耗尽前打捞三枚记录舱并返航，也可自由扫描遗迹。
 
-三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。在开始或暂停菜单里打开「模型鉴赏」，可以拖动旋转当前模型，用滚轮或双指缩放，再按相机图标导出无界面的 WebP 近景。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test models.test.mjs worlds.test.mjs flight.test.mjs`。
+三个原创浏览器游戏样章需要 WebGL 2。探索进度和最佳成绩存放在当前设备。界面包括地图选点、手动音效、全屏、暂停和实景拍照。在开始或暂停菜单里打开「模型鉴赏」，可以拖动旋转当前模型，用滚轮或双指缩放，再按相机图标导出无界面的 WebP 近景。源码在 `frontend/src/worlds`，测试可在 frontend 下运行 `node --test challenges.test.mjs models.test.mjs worlds.test.mjs flight.test.mjs`。
 
-高清资源按游戏加载。跑车、人物、鲸鱼的网格经 Meshopt 压缩，环境光来自同一个 HDR 文件。加载期间可以选择轻量模型。网络失败或超时后，游戏会使用程序生成的模型。详见[资产来源、许可与改动](frontend/public/worlds/models/credits.txt)。
+挑战分普通、高手两档，通关分数与自由探索进度独立保存在浏览器。高清资源按游戏加载。跑车、人物、鲸鱼的网格经 Meshopt 压缩，环境光来自同一个 HDR 文件。加载期间可以选择轻量模型。网络失败或超时后，游戏会使用程序生成的模型。详见[资产来源、许可与改动](frontend/public/worlds/models/credits.txt)。
 
 - [鹈鹕骑行测试](https://20203022.github.io/projects/pelican/) 支持踏频拖动、变速和独立 SVG 下载。
 - [云际邮航](https://20203022.github.io/projects/skymail/) 是一款可使用键盘和触控操作的三维飞行游戏。

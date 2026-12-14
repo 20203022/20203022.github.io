@@ -41,7 +41,7 @@ for(const hz of [24,60]){
  })
 }
 
-test('mount uses the actual animal position, steering is independent of the camera and water blocks riding',()=>{
+test('mount uses the actual animal position, camera orbit is independent of steering and dismounting into water starts swimming',()=>{
  const a=trike(),s={x:1,z:9,y:0,yaw:0},m=newMotion(),cam=new T.PerspectiveCamera()
  a.pet.position.set(2,0,6);a.pet.rotation.y=Math.PI
  mount(s,m,a,cam)
@@ -50,11 +50,13 @@ test('mount uses the actual animal position, steering is independent of the came
  for(let j=0;j<60;j++)ride(s,m,{...idle,z:1,dx:3},1/60,true,ground)
  assert.equal(s.yaw,0)
  assert.ok(m.orbit>0)
- assert.ok(s.z>=4&&s.z<4.3)
- assert.equal(m.drive,0)
- assert.equal(dismount(s,m,cam,()=>-1),false)
+ assert.ok(s.z<4)
+ assert.ok(m.drive>0&&m.drive<11.82)
+ assert.equal(dismount(s,m,cam,()=>9),false)
  assert.equal(s.riding,true)
- assert.equal(dismount(s,m,cam,ground),true)
+ assert.equal(dismount(s,m,cam,()=>-4),true)
+ assert.equal(s.swimming,true)
+ assert.equal(m.body.swimming,true)
  assert.equal(s.riding,false)
 })
 

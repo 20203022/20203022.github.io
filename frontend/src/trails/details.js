@@ -100,7 +100,7 @@ export function settlement(scene,base,elevation){
  pad.position.set(0,12.346,base);pad.rotation.x=-Math.PI/2;pad.receiveShadow=true;scene.add(pad)
 }
 export function radios(deck,frame,metal){
- const lit=light('#62e7ff')
+ const lit=light('#62e7ff'),screens=[]
  for(const side of [-1,1]){
    block(deck,metal,side*.495,-.35,-.513,.036,.16,.008,.003)
    for(let n=0;n<4;n++){
@@ -123,11 +123,45 @@ export function radios(deck,frame,metal){
        c.stroke();c.fillStyle='#ffc562';c.fillRect(158,187,14,12)
      }
    })
+   screens.push(map)
    const screen=new T.Mesh(new T.PlaneGeometry(.232,.132),new T.MeshBasicMaterial({map}))
    screen.position.set(side*.666,-.355,-.489);deck.add(screen)
  }
  for(let k=-8;k<=8;k++){
    block(deck,metal,k*.044,-.461,-.485,.029,.029,.023,.004)
    block(deck,k%3?frame:lit,k*.044,-.461,-.471,.018,.014,.007)
+ }
+ let next=0
+ return (s,t,plan)=>{
+   if(!s.cockpit||t<next&&t>next-.16)return
+   next=t+.16
+   const [a,b]=plan[s.index]||plan[plan.length-1]
+   for(let k=0;k<2;k++){
+     const tex=screens[k],ctx=tex.image.getContext('2d')
+     ctx.fillStyle='#06181e';ctx.fillRect(0,0,384,232)
+     ctx.fillStyle='#3ff7dc';ctx.font='bold 23px monospace'
+     ctx.fillText(k?'NAV  /  '+String(s.index+1).padStart(2,'0'):'POWER   '+Math.round(s.throttle*100)+'%',18,32)
+     if(!k){
+       const values=[s.throttle,s.velocity/100,Math.min(1,s.y/900),.5+s.vs/50]
+       for(let n=0;n<4;n++){
+         ctx.fillStyle='#c2f0ff';ctx.fillText(['RPM','KTS','ALT','V/S'][n],18,80+39*n)
+         for(let j=0;j<23;j++){
+           ctx.fillStyle=j/23<values[n]?j<18?'#56e8bc':'#ffc65a':'#123746'
+           ctx.fillRect(82+j*12,62+39*n,9,19)
+         }
+       }
+     }else{
+       ctx.strokeStyle='#16414d';ctx.lineWidth=2
+       for(let j=0;j<9;j++){ctx.beginPath();ctx.moveTo(40*j,52);ctx.lineTo(40*j,214);ctx.stroke()}
+       const angle=Math.atan2(a-s.x,s.z-b)-s.heading
+       const x=191+76*Math.sin(angle),y=137-76*Math.cos(angle)
+       ctx.strokeStyle='#8df5ba';ctx.lineWidth=4;ctx.beginPath()
+       ctx.moveTo(191,137);ctx.lineTo(x,y);ctx.stroke()
+       ctx.fillStyle='#ffc97b';ctx.fillRect(x-6,y-6,12,12)
+       ctx.beginPath();ctx.moveTo(191,120);ctx.lineTo(203,149);ctx.lineTo(191,144);ctx.lineTo(179,149);ctx.fill()
+       ctx.fillStyle='#e1ffff';ctx.fillText(Math.round(Math.hypot(s.x-a,s.z-b))+' M',238,32)
+     }
+     tex.needsUpdate=true
+   }
  }
 }

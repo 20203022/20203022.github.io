@@ -182,6 +182,24 @@ for(const id of Object.keys(packs)){
        assert.equal(win,true)
      }
    }
+   const {atlas,freeMode}=await import('./src/trails/atlas.js')
+   app.reset(freeMode(id));inputs.x=inputs.z=0
+   const far=atlas[id].sites.at(-1)
+   app.travel(far);tick(3)
+   assert.ok(Math.abs(app.position().x-far[0])<30)
+   assert.ok(camera.position.toArray().every(Number.isFinite))
+   if(id==='wildtide'){
+     inputs.z=-1;tick(230)
+     assert.equal(app.position().sailing,true)
+     inputs.z=1;tick(115)
+     assert.equal(app.position().sailing,false)
+   }
+   if(id==='veil'){
+     inputs.z=1;tick(73);inputs.z=0;tick(1,'KeyF');tick(86)
+     const code=app.hud().puzzle.code
+     for(const k of code)tick(1,'Digit'+(k+1))
+     assert.ok(app.hud().goal.includes('1/8'))
+   }
    app.dispose?.();dropScene(scene)
  })
 }

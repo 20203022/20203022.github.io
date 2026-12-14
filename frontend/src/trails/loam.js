@@ -5,13 +5,15 @@ import {sky,aim,walk,look,ocean,beacon,heading} from './nature.js'
 
 const {hypot,floor,cos,sin,abs,max,min}=Math
 const names=[['草甸','Meadow'],['花岗岩','Granite'],['原木','Cedar'],['白砖','Ivory'],['枝叶','Leaves'],['蓝晶','Azure']]
-const tones=['#86bd49','#73889a','#9d6034','#f1d4a2','#358148','#16e8ff','#b47547','#c14e31','#ff96ab','#ffcf4b','#37475e','#4b9aaf','#efe4b5']
-const code=(x,y,z)=>(y+12)*65536+(z+128)*256+x+128
-function decode(k){return [(k&255)-128,Math.floor(k/65536)-12,(k>>8&255)-128]}
+const tones=['#86bd49','#73889a','#9d6034','#f1d4a2','#358148','#16e8ff','#b47547','#c14e31','#ff96ab','#ffcf4b','#37475e','#4b9aaf','#efe4b5','#845134','#e1f3ff']
+import {code,decode,wilderness,landscape} from './frontier.js'
+import {builder} from './feedback.js'
+import {inside} from './atlas.js'
 export function island(){
  const cells=new Map(),edits=new Map(),rng=random(450)
  const set=(x,y,z,n)=>{const k=code(x,y,z);if(n<0)cells.delete(k);else cells.set(k,n)}
- const get=(x,y,z)=>cells.get(code(x,y,z))
+ const outer=wilderness(edits)
+ const get=(x,y,z)=>abs(x)<=50&&abs(z)<=50?cells.get(code(x,y,z)):outer.get(x,y,z)
  const patch=(x,y,z,w,h,d,n)=>{
    for(let a=0;a<w;a++)for(let b=0;b<h;b++)for(let c=0;c<d;c++)set(a+x,y+b,z+c,n)
  }
@@ -55,9 +57,10 @@ export function island(){
  patch(-2,15,-14,5,1,5,7);patch(-1,16,-13,3,1,3,7);patch(0,17,-12,1,3,1,9)
  patch(-1,10,-13,3,4,3,11);patch(-1,7,-13,3,2,3,2)
  for(let x=-4;x<=4;x++)for(let z=5;z<=6;z++)if(abs(x)>2)set(x,4,z,2)
- return {cells,edits,get,set,edit(x,y,z,n){
-   if(abs(x)>50||abs(z)>50||y<0||y>33||abs(x)<=3&&z<=-9&&z>=-15)return false
-   set(x,y,z,n);edits.set(code(x,y,z),n);return true
+ return {cells,edits,get,set,outer,edit(x,y,z,n){
+   if(!inside('loam',x+.5,z+.5)||y<0||y>44||abs(x)<=3&&z<=-9&&z>=-15)return false
+   if(abs(x)<=50&&abs(z)<=50)set(x,y,z,n)
+   edits.set(code(x,y,z),n);return true
  },restore(rows){
    for(const [key,tile] of rows)if(Number.isInteger(key)&&Number.isInteger(tile)&&tile>=-1&&tile<tones.length)this.edit(...decode(key),tile)
  }}
@@ -84,7 +87,7 @@ export function geometry(world){
        const dark=[p,q,p.map((k,i)=>k+q[i])].filter(([dx,dy,dz])=>world.get(a+dx,b+dy,c+dz)!=null).length
        const value=1-.148*dark
        color.push(value,value,value)
-       uv.push((tile+(.5+.478*s))/14,.5+.47*t)
+       uv.push((tile+(.5+.478*s))/15,.5+.47*t)
      }
      idx.push(start,start+1,start+2,start,start+2,start+3)
    }
@@ -95,13 +98,13 @@ export function geometry(world){
 }
 function tiles(){
  const rng=random(26)
- const tex=texture(14*16,16,c=>{
-   for(let i=0;i<14;i++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+ const tex=texture(15*16,16,c=>{
+   for(let i=0;i<15;i++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){
      let value=.71+rng()*.47
      if(i===2)value*=.84+.27*sin(floor(x/2)*2)
      if(i===3&&(y%8===0||(x+floor(y/8)*6)%13===0))value*=.67
      if(i===5)value*=abs(x-7.5)+abs(y-7.5)<6?2.6:.65
-     c.fillStyle='#'+new T.Color(tones[i]||tones[y<3+sin(x)*1.51?0:6]).multiplyScalar(value).getHexString()
+     c.fillStyle='#'+new T.Color(i===13?tones[y<3+sin(x)*1.51?0:6]:tones[i]).multiplyScalar(value).getHexString()
      c.fillRect(i*16+x,y,1,1)
    }
  })
@@ -121,8 +124,10 @@ export function create(ctx){
  const {scene,camera,inputs:i,ping,finish,l,fog}=ctx
  const light=sky(ctx,{far:136,color:0xc2e4f9})
  const bg=atmosphere(scene,0x3187cf,0xffe2ae,[-.39,.54,-1])
- const water=ocean(scene,1100)
+ const water=ocean(scene,6400)
  const blocks=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({map:tiles(),vertexColors:true}))
+ const tool=builder(scene,camera,blocks.material)
+ const frontier=landscape(scene,blocks.material,geometry)
  scene.add(blocks);blocks.castShadow=blocks.receiveShadow=true
  const outline=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.015,1.015,1.015)),new T.LineBasicMaterial({color:0xffffff}))
  scene.add(outline)
@@ -143,7 +148,7 @@ export function create(ctx){
  }
  parts.finish()
  const key=m=>'skyroot-1-'+m
- let world,inv,s,mode,chosen=0,hit,near=false,dirty=false,since=0,win=false
+ let repeatAt=0,world,inv,s,mode,chosen=0,hit,near=false,dirty=false,since=0,win=false
  const flock=[]
  for(let j=0;j<6;j++){
    const g=group(scene),sheep=batch(g)
@@ -168,8 +173,9 @@ export function create(ctx){
        world.restore(data.edits);inv=data.inv;win=!!data.win
      }
    }catch{ /* Optional. */ }
-   rebuild();s={x:.5,y:4,z:14.5,yaw:0,pitch:-.142,vy:0}
+   frontier.reset(world);rebuild();repeatAt=0;s={x:.5,y:4,z:14.5,yaw:0,pitch:-.142,vy:0}
    for(let j=0;j<32&&solid(s.x,s.y,s.z);j++)s.y++
+   frontier.update(s,true)
    chosen=2;near=false;since=0;dirty=false
  }
  function solid(x,y,z){
@@ -185,19 +191,21 @@ export function create(ctx){
    const flying=mode===1
    const grounded=s.y<=.08||solid(s.x,s.y-.09,s.z)
    if(grounded&&i.tap('Space'))s.vy=8.1
-   if(flying)s.vy=7*(i.has('Space')-i.has('KeyC'))
+   const fast=i.has('ShiftLeft')||i.has('ShiftRight')
+   if(flying)s.vy=(fast?18:9)*(i.has('Space')-i.has('KeyC'))
    else s.vy=max(-15,s.vy-21*dt)
    const move=dt*s.vy,steps=1+floor(abs(move)/.17)
    for(let j=0;j<steps;j++){
      if(solid(s.x,s.y+move/steps,s.z)){s.vy=0;break}
-     s.y=clamp(s.y+move/steps,.05,40)
+     s.y=clamp(s.y+move/steps,.05,58)
    }
-   walk(s,i,dt,flying?8:5.7,(x,z)=>{
-     if(abs(x)>46||abs(z)>46)return false
+   walk(s,i,dt,flying?(fast?30:12):fast?10.4:5.7,(x,z)=>{
+     if(!inside('loam',x,z))return false
      if(!solid(x,s.y,z))return true
      if(!flying&&grounded&&!solid(x,s.y+1.01,z)){s.y+=1.01;return true}
      return false
    })
+   frontier.update(s)
    look(camera,s,1.53);camera.updateMatrixWorld()
    const dir=camera.getWorldDirection(new T.Vector3())
    hit=hitBlock(world,camera.position,dir)
@@ -209,7 +217,8 @@ export function create(ctx){
      camera.lookAt(.2,6.98,-6.8)
      outline.visible=false
    }
-   if(i.tap('KeyB')){
+   if(i.tap('KeyB')&&hypot(s.x,s.z)>34)ping(l('请在风灯村河岸架桥','Build the bridge at Lantern village'),false)
+   else if(i.tap('KeyB')){
      const along=Array.from({length:10},(_,j)=>[0,3,4-j]).filter(p=>world.get(...p)==null)
      if(flying||inv[2]>=along.length){
        for(const tile of along)world.edit(...tile,2)
@@ -217,8 +226,10 @@ export function create(ctx){
        dirty=true;rebuild();ping(l('木桥已连通','Bridge ready'))
      }else ping(l('原木不足','Gather more logs'),false)
    }
-   const mine=i.tap('KeyF')||i.tap('Mouse0')
-   const place=i.tap('KeyE')||i.tap('Mouse2')
+   const heldMine=i.has('KeyF')||i.has('Mouse0'),heldBuild=i.has('KeyE')||i.has('Mouse2')
+   const mine=i.tap('KeyF')||i.tap('Mouse0')||heldMine&&t>=repeatAt
+   const place=i.tap('KeyE')||i.tap('Mouse2')||heldBuild&&t>=repeatAt
+   if(mine||place)repeatAt=t+((i.tap('KeyF')||i.tap('KeyE')||i.tap('Mouse0')||i.tap('Mouse2'))?.43:.23)
    if(dt&&near&&mine&&!flying&&inv[5]>=3&&!win){
      inv[5]-=3;win=true;dirty=true;save()
      finish(true,l('云岛亮起','Lantern lit'),l('三枚蓝晶点亮了风灯。你建造的世界已保存在本机。','Three crystals power the tower. Your island is saved on this device.'))
@@ -228,17 +239,20 @@ export function create(ctx){
      else if(!mine&&!flying&&!inv[chosen])ping(l('材料不足，先挖掘','Mine this material first'),false)
      else if(!mine&&abs(p[0]+.5-s.x)<.81&&abs(p[2]+.5-s.z)<.81&&p[1]+1>s.y&&p[1]<s.y+1.71)ping(l('留出站立空间','Leave room to stand'),false)
      else if(world.edit(...p,mine?-1:chosen)){
-       const kind=mine?[0,1,2,3,4,5,0,3,4,3,1,3,3][hit.id]:chosen
+       const kind=mine?[0,1,2,3,4,5,0,3,4,3,1,3,3,6,3][hit.id]:chosen
        if(!flying)inv[kind]+=mine?1:-1
        ping((mine?'+1 ':'−1 ')+l(...names[kind]))
-       dirty=true;rebuild()
+       tool.burst(p,tones[mine?hit.id:chosen])
+       dirty=true;frontier.edit(p[0],p[2])
+       if(abs(p[0])<=51&&abs(p[2])<=51)rebuild()
+       frontier.update(s)
      }else ping(l('风灯与基岩受到保护','Protected lantern or bedrock'),false)
    }
    if(dirty&&t-since>.6){save();since=t}
    lantern.intensity=win?113+18*sin(3*t):0
    marker.rotation.y=t
    marker.scale.setScalar(win?4:2);marker.position.y=20.6+.25*sin(t*2)
-   wheel.rotation.z=.47+t*.54;cloud.position.x=sin(.03*t)*4
+   wheel.rotation.z=.47+t*.54;cloud.position.set(s.x*.97+sin(.03*t)*4,max(0,s.y-14),s.z*.97)
    flock.forEach((g,j)=>{
      const angle=t*.26+j*2.46
      const x=(j%2?4:-5)+cos(angle)*.69,z=-8-j*.74+sin(angle)
@@ -246,15 +260,22 @@ export function create(ctx){
      while(y>0&&world.get(floor(x),y-1,floor(z))==null)y--
      g.position.set(x,y+.041*abs(sin(t*3+j)),z);g.rotation.y=-angle
    })
-   light.track(s.x,s.y,s.z);bg.position.copy(camera.position);water(t)
+   tool.draw(s,chosen,dt,t,i.x||i.z,active);light.track(s.x,s.y,s.z);bg.position.copy(camera.position);water(t)
  }
- return {reset,step,save,erase(m){dirty=false;try{localStorage.removeItem(key(m))}catch{ /* Optional. */ }},dispose:light.dispose,
+ function travel([x,z,,,type]){
+    Object.assign(s,{x:x+.5,z:z+25.5,y:type===3?21:19,yaw:0,pitch:type===3?-.15:-.312,vy:0})
+    if(z===14){s.z=14.5;s.y=5}
+    while(s.y<=46&&solid(s.x,s.y,s.z))s.y++
+    frontier.update(s,true)
+ }
+ return {reset,step,save,position:()=>s,travel,erase(m){dirty=false;try{localStorage.removeItem(key(m))}catch{ /* Optional. */ }},dispose:light.dispose,
    hud(){return {
      title:mode?l('无限建造','Creative'):win?l('风灯已亮','Lantern lit'):l('复燃风灯','Light the tower'),
      goal:mode?l('空格上升 · C 下降','Space rises · C descends'):win?l('自由探索和建造','Explore and build'):inv[5]<3?l('寻找蓝晶','Mine crystals')+' '+inv[5]+'/3':l('前往风灯，按 F 交付','Take crystals to tower · F'),
      bearing:heading(.5-s.x,-11.5-s.z,s.yaw),distance:Math.round(hypot(s.x-.5,s.z+11.5)),
+     prompt:near&&!mode&&inv[5]>=3&&!win?l('F · 点亮风灯','F · Light tower'):hit?'F '+l(...names[[0,1,2,3,4,5,0,3,4,3,1,3,3,0,3][hit.id]])+'  /  E '+l(...names[chosen]):null,
      slots:names.map((n,k)=>[l(...n),mode?'∞':inv[k],tones[k]]),chosen,
-     controls:[['KeyF',near&&inv[5]>=3&&!mode?l('交付','Give'):l('采掘','Mine')],['KeyE',l('放置','Place')],['Space',l('跳跃','Jump')],['KeyB',l('架桥','Bridge')],...(mode?[['KeyC',l('下降','Down')]]:[])],
+     controls:[['KeyF',near&&inv[5]>=3&&!mode?l('交付','Give'):l('采掘','Mine')],['KeyE',l('放置','Place')],['Space',mode?l('上升','Up'):l('跳跃','Jump')],['ShiftLeft',l('加速','Fast')],...(hypot(s.x,s.z)<34?[['KeyB',l('架桥','Bridge')]]:[]),...(mode?[['KeyC',l('下降','Down')]]:[])],
      reticle:true,canErase:true
    }}
  }

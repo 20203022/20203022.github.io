@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {expedition,outerLand} from './archipelago.js'
+import {inside} from './atlas.js'
 import {saddle,fernFloor} from './details.js'
 import {group,batch,random,TAU,sin,cos,clamp,part,glow} from '../worlds/craft.js'
 import {standard,block,rod,light} from '../worlds/models/tools.js'
@@ -8,6 +10,7 @@ const {hypot,abs,max,min,exp,atan2}=Math
 const peak=(x,z)=>hypot(x+43,z+81)
 export function land(x,z){
  const r=hypot(x,z),d=peak(x,z)
+ if(r>119&&d>39)return outerLand(x,z)
  const swells=sin(x*.132+z*.034)*1.1+cos(z*.17)*.62+.36*sin(x*.42)*cos(z*.36)
  const shelf=min(4.5,6.4-.067*r+1.1*sin(z*.092)+.51*sin(x*.178))
  const beach=2.84+.19*x+sin(z*.141)+.24*swells
@@ -169,6 +172,7 @@ export function create(ctx){
     for(const [x,z] of coords)pickups.push(supplies(scene,models,type,x,z,pickups.length))
  }
  for(let n=0;n<22;n++)pickups.push(supplies(scene,models,['fruit','wood','stone'][n%3],randomize()*43-8,6-randomize()*63,pickups.length))
+ const sea=expedition(ctx,make,(parent,...args)=>supplies(parent,models,...args),pickups)
  const camp=group(scene)
  place(camp,models['unlit-campfire-log-pile'],0,-.16,0,1.87,'x')
  const flames=[]
@@ -191,16 +195,20 @@ export function create(ctx){
  }
  function step(dt,t,active){
    clock=t;aim(s,i,dt,.98)
-   const sprint=i.has('ShiftLeft')
-   speed=walk(s,i,dt,s.riding?(sprint?14:10):sprint?8.76:5.26,(x,z)=>land(x,z)>.04&&land(x,z)<15&&hypot(x,z)<91&&(s.riding||hypot(x-friend.pet.position.x,z-friend.pet.position.z)>3.35))
-   s.y=land(s.x,s.z)
+   const sprint=i.has('ShiftLeft')||i.has('ShiftRight')
+   const sail=land(s.x,s.z)<.13
+   const pace=sail?(sprint?30:17):s.riding?(sprint?17:10):sprint?(observer?16:9.4):5.26
+   speed=walk(s,i,dt,pace,(x,z)=>inside('wildtide',x,z)&&(s.riding||hypot(x-friend.pet.position.x,z-friend.pet.position.z)>3.35))
+   s.sailing=land(s.x,s.z)<.13
+   s.y=max(s.sailing?.33:.12,land(s.x,s.z))
    const rest=s.camp&&dist(camp.position)<8
    if(active&&!observer){
      s.hunger=max(0,s.hunger-dt*(sprint?1.12:.47))
      s.health=clamp(s.health+dt*(rest?5:s.hunger<=0?-5:0),0,100)
    }
    for(const obj of pickups)obj.g.visible=t>=obj.ready
-   if(i.tap('KeyB')&&!observer){
+   if(i.tap('KeyB')&&!observer&&land(s.x+sin(s.yaw)*2.42,s.z-cos(s.yaw)*2.42)<.24)ping(l('请先上岸','Go ashore to camp'),false)
+   else if(i.tap('KeyB')&&!observer){
      if(survive(s,'camp')){
        camp.visible=true
        camp.position.set(s.x+sin(s.yaw)*2.42,0,s.z-cos(s.yaw)*2.42)
@@ -212,12 +220,12 @@ export function create(ctx){
      const ok=survive(s,'eat')
      ping(ok?l('饱食度恢复','Hunger restored'):l('需要浆果','Gather berries first'),ok)
    }
-   const close=dist(friend.pet.position)<4.72
+   const close=dist(friend.pet.position)<4.72&&!s.sailing
    const interact=close&&s.camp&&(s.trust===3||s.fruit>0)
    nearest=pickups.filter(p=>p.g.visible).sort((a,b)=>dist(a)-dist(b))[0]
    const labels={wood:l('木材','Wood'),fruit:l('浆果','Berries'),stone:l('石料','Stone')}
    tip=s.riding?l('下坐骑','Dismount'):interact?s.trust===3?l('骑乘','Mount'):l('喂浆果','Feed'):nearest&&dist(nearest)<3.28?l('采集','Gather')+' '+labels[nearest.type]:''
-   if(active&&!observer&&i.tap('KeyF')){
+   if(active&&!observer&&!s.sailing&&i.tap('KeyF')){
      if(s.riding||interact){
        if(s.trust<3){survive(s,'feed');ping(l('信任 ','Trust ')+s.trust+'/3')}
        else{
@@ -274,27 +282,39 @@ export function create(ctx){
      if(d.kind!=='wing')pos.y=land(pos.x,pos.z)-(d.kind==='long'?1.09:d.kind==='pet'?.38:.095)
      d.phase+=dt*(1.61+v*6.1);d.animate(d.phase,v)
    }
-   seat.visible=s.riding
+   s.moving=speed>1
+   sea(s,t,s.sailing)
+   seat.visible=s.riding&&!s.sailing
+   friend.pet.visible=!(s.riding&&s.sailing)
    seat.position.copy(friend.pet.position)
    seat.position.y+=3.86+.056*sin(friend.phase)
    seat.rotation.y=friend.pet.rotation.y
    if(!active&&t===0){
      camera.position.set(-3.58,5.41,24.9);camera.lookAt(2.1,7.8,8)
-   }else if(s.riding){
+   }else if(s.sailing){
+     const prev=s.pitch
+     s.pitch=clamp(prev-.24,-1.02,.84)
+     look(camera,s,1.38+.055*sin(t*3.12))
+     s.pitch=prev
+   }else if(s.riding&&!s.sailing){
      const d=camera.aspect<1?14.8:11.47
      camera.position.set(s.x-sin(s.yaw)*d,s.y+5.8-s.pitch*4,s.z+cos(s.yaw)*d)
      camera.lookAt(s.x+sin(s.yaw)*5,s.y+3.4,s.z-cos(s.yaw)*5)
    }else look(camera,s,1.78+.034*sin(t*13)*min(1,speed))
    if(active&&s.health<=0)finish(false,l('体力耗尽','Exhausted'),l('吃浆果，或回到营火附近恢复。','Eat berries or return to the campfire to recover.'))
-   if(active&&s.riding&&dist(base.position)<6)finish(true,l('越过潮滩','Across the tide'),l('你和三角龙抵达了北岸信标。','You reached the northern beacon together.'))
+   if(active&&s.riding&&!s.sailing&&dist(base.position)<6)finish(true,l('越过潮滩','Across the tide'),l('你和三角龙抵达了北岸信标。','You reached the northern beacon together.'))
    sun.track(s.x,s.y,s.z);plants(t);waves(t)
  }
- return {step,reset,speed:()=>speed,dispose:sun.dispose,hud(){
-   return {title:observer?l('自然观察','Field study'):s.riding?l('穿越林地','Northern pass'):!s.camp?l('搭建营地','Build camp'):l('三角龙信任','Trust')+' '+s.trust+'/3',
+ function travel([x,z,, ,index]){
+   s.x=x+(index===5?-9:index===6?9:0);s.z=z+(index?26:0);s.y=land(s.x,s.z)
+   s.yaw=index===6?.066:index?0:-.07;s.pitch=index===6?.24:index?.091:.125
+ }
+ return {step,reset,position:()=>s,travel,speed:()=>speed,dispose:sun.dispose,hud(){
+   return {title:s.sailing?l('乘筏渡海','Sailing'):observer?l('自然观察','Field study'):s.riding?l('穿越林地','Northern pass'):!s.camp?l('搭建营地','Build camp'):l('三角龙信任','Trust')+' '+s.trust+'/3',
      goal:observer?l('四种史前生物','Four prehistoric species'):s.riding?l('骑往北岸信标','Ride to the beacon'):!s.camp?s.wood>=3&&s.stone>=2?l('按 B 扎营','B to build'):l('木材 ','Wood ')+s.wood+'/3 · '+l('石料 ','Stone ')+s.stone+'/2':s.trust===3?l('靠近并骑乘','Approach and mount'):l('浆果 ','Berries ')+s.fruit+' · '+l('靠近后喂食','Feed nearby'),
      distance:goal?Math.round(dist(goal)):null,bearing:goal?heading(goal.x-s.x,goal.z-s.z,s.yaw):null,
      stats:observer?[]:[[l('生命','Life'),Math.ceil(max(0,s.health)),s.health/100],[l('饱食','Food'),Math.ceil(s.hunger),s.hunger/100]],
-     prompt:observer?null:warning>clock?l('迅猛龙接近','Raptor approaching'):tip?'F · '+tip:null,
+     prompt:s.sailing?l('Shift 加速 · 靠岸自动下筏','Sprint for speed · land automatically'):observer?null:warning>clock?l('迅猛龙接近','Raptor approaching'):tip?'F · '+tip:null,
      controls:observer?[['ShiftLeft',l('奔跑','Run')]]:[['KeyF',l('互动','Use')],['KeyB',l('扎营','Camp')],['KeyH',l('吃果','Eat')],['ShiftLeft',l('加速','Run')]],
      reticle:!s.riding
    }

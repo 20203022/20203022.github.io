@@ -5,10 +5,12 @@ import {group,glow,batch,part,random,clamp,atmosphere,weather,sin,PI} from '../w
 import {texture,standard,line,join,light,block} from '../worlds/models/tools.js'
 import {aim,look,walk,place,heading,beacon,sign} from './nature.js'
 
-const {hypot,abs,min,max}=Math
+const {hypot,abs,max}=Math
 export const relays=[[-2,-12],[37,-35],[-32,-40]]
 export const contacts=[[-4,7],[5,-74]]
-export const passable=(x,z)=>Math.max(abs(x),abs(z))<83&&min(abs(x-36*Math.round(x/36)),abs(z-36*Math.round(z/36)))<6.42
+import {openRoad,skyline} from './districts.js'
+import {atlas,closest} from './atlas.js'
+export const passable=openRoad
 
 export function puzzle(size,rng=Math.random){
  const code=Array.from({length:size},()=>Math.floor(rng()*4))
@@ -27,7 +29,7 @@ function rainStreet(ctx){
  scene.add(new T.HemisphereLight('#8995ff','#482565',1.65))
  const moon=new T.DirectionalLight('#739fff',1.49);moon.position.set(-25,60,-19);scene.add(moon)
  const src=Reflector.ReflectorShader
- const ground=new Reflector(new T.PlaneGeometry(540,540),{textureWidth:690,textureHeight:390,multisample:0,shader:{...src,
+ const ground=new Reflector(new T.PlaneGeometry(1310,1310),{textureWidth:690,textureHeight:390,multisample:0,shader:{...src,
   vertexShader:src.vertexShader.replace('varying vec4 vUv;','varying vec4 vUv; varying vec2 street;').replace('vUv = textureMatrix','street=position.xy; vUv = textureMatrix'),
   fragmentShader:src.fragmentShader.replace('varying vec4 vUv;',`varying vec4 vUv; varying vec2 street;
    float noiseVeil(vec2 uv){return fract(sin(dot(uv,vec2(12.483,83.236)))*41236.421);}
@@ -176,6 +178,7 @@ function rainStreet(ctx){
 
 export function create(ctx){
  const {scene,camera,models,l,ping,inputs:i,finish,fog}=ctx
+ const skylineUpdate=skyline(ctx)
  const city=rainStreet(ctx),targets=[],drones=[]
  const pink=new T.PointLight('#ff276f',51,14),cyan=new T.PointLight('#30d9ff',52,13)
  scene.add(pink,cyan)
@@ -195,14 +198,17 @@ export function create(ctx){
  }
  const pulse=part(scene,'ring','#47feff',0,.16,0,1,1,2,true)
  pulse.rotation.x=PI/2
+ let station,grid
  let s,p,done,roam,remain,cooldown,peace,focus,nearest,speed,hurt
  function reset(m){
    s={x:0,y:0,z:13,yaw:0,pitch:.096};p=null;done=[];roam=!!m
+   station=0;grid=new Set()
+   try{for(const n of JSON.parse(localStorage.getItem('veil-stations')||'[]'))if(atlas.veil.sites[n]&&n>0)grid.add(n)}catch{ /* optional */ }
    remain=155;cooldown=peace=0;focus=0;nearest=0;speed=0;hurt=0
  }
  function step(dt,t,active){
    if(!roam)remain-=dt
-   if(dt&&remain<=0){finish(false,l('末班车已离站','Last train missed'),l('已接通 ','Linked ')+done.length+'/3');return}
+   if(!roam&&dt&&remain<=0){finish(false,l('末班车已离站','Last train missed'),l('已接通 ','Linked ')+done.length+'/3');return}
    if(p){
      p.t+=dt
      if(p.t>.42+p.code.length*.65)p.reveal=false
@@ -210,12 +216,28 @@ export function create(ctx){
      if(i.tap('KeyR')&&p){p.t=0;p.reveal=true;p.index=0}
      for(let k=0;k<4&&p;k++)if(i.tap('Digit'+(k+1))){
        const value=press(p,k)
-       if(value==='miss'){remain-=6;ping(l('信号错误 · 减 6 秒','Mismatch · −6 s'),false)}
+       if(value==='pass'&&roam){
+         grid.add(station);p=null
+         try{localStorage.setItem('veil-stations',JSON.stringify([...grid]))}catch{ /* optional */ }
+         ping(grid.size===8?l('全城通电','Grid restored'):l('站点已接通','Station online')+' '+grid.size+'/8')
+         break
+       }
+       if(value==='miss'&&roam)ping(l('信号错误，重新播放','Mismatch · replaying'),false)
+       if(value==='miss'&&!roam){remain-=6;ping(l('信号错误 · 减 6 秒','Mismatch · −6 s'),false)}
        if(value==='pass'){done.push(focus);p=null;peace=t+4;ping(l('已接通','Linked')+' '+done.length+'/3')}
      }
    }else{
      aim(s,i,dt)
-     speed=walk(s,i,dt,i.has('ShiftLeft')?9.5:5.65,passable)
+     speed=walk(s,i,dt,(i.has('ShiftLeft')||i.has('ShiftRight'))?(roam?21:9.5):5.65,(x,z)=>{
+       if(!passable(x,z))return false
+       return !targets.some(o=>hypot(o.x-x,o.z-z)<.66)
+     })
+     const post=closest('veil',s.x,s.z)
+     station=post.d<6.3?post.index:0
+     if(roam&&active&&i.tap('KeyF')){
+       if(station&&!grid.has(station))p=puzzle(3+station%3)
+       else ping(station?l('车站已接通','Station online'):l('跟随地图去外围车站','Find a station on the map'))
+     }
      if(i.tap('Space')&&t>=cooldown){
        peace=t+4.6;cooldown=t+8
        ping(l('脉冲已释放','Pulse released'))
@@ -246,15 +268,19 @@ export function create(ctx){
    pulse.visible=cooldown-t>6.9;pulse.scale.setScalar(.6+(8+t-cooldown)*12);pulse.position.set(s.x,.16,s.z)
    pink.position.set(s.x+3,3,s.z-4);cyan.position.set(s.x-4,4,s.z-2)
    look(camera,s,1.66+sin(t*10)*speed*.004)
-   city.update(s,t,dt)
+   skylineUpdate(s,t);city.update(s,t,dt)
  }
- return {reset,step,dispose:city.dispose,speed:()=>speed,hud(){
+ function travel([x,z]){
+   Object.assign(s,{x,z:z+22,yaw:0,pitch:.19})
+   nearest=14;station=0;p=null
+ }
+ return {reset,step,position:()=>s,travel,dispose:city.dispose,speed:()=>speed,hud(){
    const target=targets[focus]
-   return {radar:{x:s.x,z:s.z,yaw:s.yaw,targets:targets.filter(o=>o.g.visible).map(o=>[o.x,o.z]),drones:drones.map(d=>[d.dr.position.x,d.dr.position.z])},title:roam?l('雨夜漫游','Night walk'):l('零时信使','Zero Hour')+'   '+done.length+'/3',
-     goal:roam?l('沿街道探索','Explore the district'):p?l('重现信号','Repeat the pattern'):done.length===3?l('南侧归还 · 北侧广播','South: return · North: broadcast'):l('前往中继器','Find relay')+' 0'+(focus+1),
+   return {end:roam?null:[target.x,target.z],radar:{x:s.x,z:s.z,yaw:s.yaw,targets:roam?atlas.veil.sites.slice(1).filter((_,j)=>!grid.has(j+1)):targets.filter(o=>o.g.visible).map(o=>[o.x,o.z]),drones:drones.map(d=>[d.dr.position.x,d.dr.position.z])},title:roam?l('雨夜漫游','Night walk'):l('零时信使','Zero Hour')+'   '+done.length+'/3',
+     goal:roam?l('外围车站 ','Stations ')+grid.size+'/8':p?l('重现信号','Repeat the pattern'):done.length===3?l('南侧归还 · 北侧广播','South: return · North: broadcast'):l('前往中继器','Find relay')+' 0'+(focus+1),
      bearing:roam?null:heading(target.x-s.x,target.z-s.z,s.yaw),distance:Math.round(nearest),
      stats:roam?[]:[[l('末班车','Train'),Math.max(0,Math.ceil(remain))+' s',remain/155],['EMP',Math.ceil(max(0,cooldown-ctx.time))+' s',clamp(1-(cooldown-ctx.time)/8,0,1)]],
-     prompt:!roam&&!p&&nearest<3.9?l('F · ','F · ')+(focus<3?l('接通信号','Link'):focus===3?l('归还密信','Return'):l('公开录音','Broadcast')):null,
+     prompt:roam&&station&&!p?(grid.has(station)?l('本站已接通','Online'):l('F · 接通本站','F · Link station')):!roam&&!p&&nearest<3.9?l('F · ','F · ')+(focus<3?l('接通信号','Link'):focus===3?l('归还密信','Return'):l('公开录音','Broadcast')):null,
      puzzle:p?{...p,flash:p.reveal&&p.t>.34&&(p.t-.34)%.65<.48?p.code[Math.floor((p.t-.34)/.65)]:-1}:null,
      controls:[['KeyF',l('交互','Use')],['Space',l('脉冲','Pulse')],['ShiftLeft',l('冲刺','Dash')]],reticle:true
    }

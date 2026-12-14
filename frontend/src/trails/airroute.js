@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {airspace,outerHeight,polar,setFlight} from './range.js'
+import {atlas,inside} from './atlas.js'
 import {settlement,radios} from './details.js'
 import {batch,group,random,TAU,sin,cos,PI,clamp,damp} from '../worlds/craft.js'
 import {texture,block,rod,ring,standard,join,light} from '../worlds/models/tools.js'
@@ -14,7 +16,7 @@ export function elevation(x,z){
    const dx=max(0,abs(x)-169),dz=max(0,abs(z-k)-440)
    value=max(value,ground-max(0,hypot(dx,dz))*.112)
  }
- for(const [a,b,r,h]of [[-985,-1158,650,385],[960,-1343,646,463],[634,-2071,412,192],[-763,-2653,534,219],[1190,-3550,921,419],[-1576,-380,1100,562],[-2314,-2241,1126,754],[2060,-952,1356,714],[-1272,-4560,896,564],[354,-5060,724,427],[0,1464,836,298]]){
+ for(const [a,b,r,h]of [[-985,-1158,650,385],[960,-1343,646,463],[634,-2071,412,192],[-763,-2653,534,219],[1190,-3550,921,419],[-1576,-380,1100,562],[-2314,-2241,1126,754],[2060,-952,1356,714],[-1272,-4560,896,564],[354,-5060,724,427],[-1200,1464,836,298]]){
    const d=hypot(x-a,z-b)/r
    if(d<1.21){
      const rock=.935+.055*sin(.014*x+.006*z)+.096*sin(.017*z)*cos(.016*x)+.042*sin(.06*z+x*.037)
@@ -35,8 +37,12 @@ export function fly(s,i,dt){
  if(forward>.03)s.started=true
  if(!s.started)return
  const auto=s.guide&&!manual
- const target=route[s.index]??[0,-3470,12]
- let targetSpeed=s.z<-2700?35:s.z<-2120?47:61
+ const plan=s.plan||route, [x0,z0]=atlas.airroute.sites[s.destination??1]
+ const target=plan[s.index]??[x0,z0-20,12]
+ const final=s.index>=plan.length-1
+ const along=s.z-z0
+ const cruise=!!s.plan&&!final&&s.index<plan.length-2
+ let targetSpeed=final&&along<750?35:!cruise&&along<1330?47:cruise?72:61
  if(s.landed)targetSpeed=0
  const autoPower=s.landed?0:clamp((targetSpeed-s.velocity)*.049+targetSpeed/75,.05,1)
  if(abs(forward)>.04)s.throttle=clamp(s.throttle+dt*forward*.65,0,1)
@@ -44,13 +50,14 @@ export function fly(s,i,dt){
  if(s.landed&&i.brake)s.throttle=0
  const accel=s.throttle*9.42-s.velocity*.102-(s.air?1.42+max(0,s.pitch)*11:1.09)-(i.brake&&!s.air?16:0)
  s.velocity=clamp(s.velocity+accel*dt,0,95)
- const aim=atan2(target[0]-s.x,max(79,s.z-target[1]))
+ const aim=atan2(target[0]-s.x,final?max(79,s.z-target[1]):s.z-target[1])
  const error=atan2(sin(aim-s.heading),cos(aim-s.heading))
  s.roll=damp(s.roll,s.air?auto?clamp(error*1.73,-.565,.565):i.x*.95:0,2.26,dt)
  s.heading+=dt*(s.air?sin(s.roll)*.563+i.rudder*.25:clamp(s.velocity/9,0,1)*(i.rudder*.38+i.x*.54-(auto?s.heading*.84:0)))
+ s.heading=atan2(sin(s.heading),cos(s.heading))
  let goal=target[2]
- if(s.z<-2250)goal=ground+max(0,(s.z+3185)*.095)
- if(s.z<-3060)goal=ground+max(0,(s.z+3280)*.047)
+ if(final&&along<1200)goal=ground+max(0,(along-265)*.095)
+ if(final&&along<390)goal=ground+max(-2,(along-170)*.047)
  const rotation=auto?clamp((goal-s.y)/max(62,s.velocity*2.14),-.178,.225):pitch*.33
  const lift=s.velocity>28
  s.pitch=damp(s.pitch,s.air?rotation:lift&&!s.landed?max(0,auto?.166:rotation):0,2.9,dt)
@@ -65,10 +72,10 @@ export function fly(s,i,dt){
  s.x+=s.velocity*sin(s.heading)*dt
  s.z-=s.velocity*cos(s.heading)*dt
  s.distance+=s.velocity*dt
- const runway=abs(s.x)<26&&s.z<=-3000&&s.z>=-3900
- if(s.air&&s.y<=max(0,elevation(s.x,s.z))+.01&&s.vs<0){
+ const runway=abs(s.x-x0)<26&&abs(along)<=450
+ if(s.air&&s.y<=max(0,elevation(s.x,s.z),outerHeight(s.x,s.z))+.01&&s.vs<0){
    s.impact=abs(s.vs)
-   if(!runway||s.impact>5.65||abs(s.roll)>.32||abs(s.heading)>.34){s.status='rough';return}
+   if(!runway||s.impact>5.65||abs(s.roll)>.32||abs(atan2(sin(s.heading),cos(s.heading)))>.34){s.status='rough';return}
    s.y=ground;s.air=false;s.landed=true;s.vs=0
  }
  if(!s.air&&!s.landed&&(s.z< -432||abs(s.x)>27))s.status='edge'
@@ -76,16 +83,17 @@ export function fly(s,i,dt){
    if(!runway)s.status='edge'
    else if(s.velocity<1.4)s.status='arrived'
  }
- if(abs(s.x)>2700||s.z< -4520||s.z>890||s.y>1600)s.status='lost'
- if(s.index<route.length&&s.z<=target[1]){
-   if(hypot(s.x-target[0],s.y-target[2])<=43)s.hits++
+ if(!inside('airroute',s.x,s.z)||s.y>2800)s.status='lost'
+ const left=hypot(s.x-target[0],s.z-target[1])
+ if(s.index<plan.length&&(s.plan?left<(final?58:115):s.z<=target[1])){
+   if(hypot(s.x-target[0],s.y-target[2])<=(s.plan?145:43))s.hits++
    s.index++
  }
 }
 
-function airport(scene,models,z,id){
+function airport(scene,models,z,id,land=elevation){
  const {add,finish}=batch(scene)
- settlement(scene,z,elevation)
+ settlement(scene,z,land)
  const y=ground+.21
  add('box','#30393e',0,y,z,50,.26,901)
  add('box','#647071',-95,y-.041,z,140,.18,501)
@@ -151,9 +159,10 @@ function panel(cam){
    const pin=group(deck,x,-.351,-.503)
    block(pin,light(0xff7952),0,.027,0,.003,.069,.003);needles.push(pin)
  }
- radios(deck,frame,metal)
+ const avionics=radios(deck,frame,metal)
  join(deck)
- return s=>{
+ return (s,t,plan)=>{
+   avionics(s,t,plan)
    deck.visible=s.cockpit
    deck.position.y=.054
    deck.position.z=-.102
@@ -166,7 +175,8 @@ export function create(ctx){
  const {scene,camera,models,inputs:i,l,ping,finish}=ctx
  const sun=sky(ctx,{far:6700,shadow:95,color:0xb0ced9,light:2.05})
  scene.add(camera)
- const waves=ocean(scene,22000,-1600)
+ const waves=ocean(scene,96500)
+ const stream=airspace(ctx,airport)
  earth(ctx,7400,438,elevation,-1700)
  const {add,finish:seal}=batch(scene),rnd=random(441)
  for(let j=0;j<5000;j++){
@@ -180,7 +190,7 @@ export function create(ctx){
  const plane=place(scene,models['single-engine-propeller-plane'],0,ground+.35,288,11.3,'x',PI)
  plane.rotation.order='YXZ'
  const instruments=panel(camera)
- const gates=route.map(([x,z,y])=>{
+ const gates=polar.map(([x,z,y])=>{
    const hoop=group(scene,x,y,z)
    const mat=light('#70f6ff')
    for(let k=0;k<16;k++){
@@ -190,19 +200,26 @@ export function create(ctx){
    join(hoop);return hoop
  })
  let s,alt
- function reset(m){alt=m;s=departure(!!m)}
+ function reset(m){
+   alt=m;s=departure(m===1)
+   if(m===2){s.plan=polar;s.destination=2}
+ }
  function step(dt,t,active){
    if(i.tap('KeyV'))s.cockpit=!s.cockpit
    if(i.tap('KeyF')){s.guide=!s.guide;ping(s.guide?l('辅助已开启','Guidance on'):l('手动操纵','Manual control'))}
    const key=k=>Number(i.has(k))
    const prior=s.hits
    const x=i.x
-   fly(s,{x,z:clamp(key('KeyW')-key('KeyS')+(i.tap('KeyW')?1:0),-1,1),pitch:clamp(key('ArrowDown')-key('ArrowUp')-i.az,-1,1),rudder:key('KeyE')-key('KeyQ'),brake:i.has('Space')},dt)
-   if(s.hits!==prior)ping(l('通过航标 ','Marker ')+s.index+' / 6')
+   const plan=s.plan||route
+   const [tx,tz]=atlas.airroute.sites[s.destination??1]
+   const fast=s.plan&&(i.has('ShiftLeft')||i.has('ShiftRight'))&&s.y>160&&s.guide
+   const rate=fast?6:1
+   for(let j=0;j<rate;j++)fly(s,{x,z:clamp(key('KeyW')-key('KeyS')+(i.tap('KeyW')?1:0),-1,1),pitch:clamp(key('ArrowDown')-key('ArrowUp')-i.az,-1,1),rudder:key('KeyE')-key('KeyQ'),brake:i.has('Space')},dt)
+   if(s.hits!==prior)ping(l('通过航标 ','Marker ')+s.index+' / '+plan.length)
    plane.visible=!s.cockpit
    plane.position.set(s.x,s.y+.37,s.z)
    plane.rotation.set(-s.pitch,PI-s.heading,-s.roll,'YXZ')
-   instruments(s)
+   instruments(s,t,plan)
    s.pan=clamp((s.pan||0)+i.dx*.0049,-PI,PI)
    s.tilt=clamp((s.tilt||0)+i.dy*.003,-.136,.79)
    if(i.tap('KeyR'))s.pan=s.tilt=0
@@ -217,24 +234,37 @@ export function create(ctx){
      camera.lookAt(s.x,s.y+2.24,s.z)
      camera.rotateZ(-s.roll*.33)
    }
-   gates.forEach((g,k)=>{g.visible=k>=s.index&&k<s.index+2;g.rotation.z=t*.065})
+   gates.forEach((g,k)=>{
+     g.visible=k>=s.index&&k<s.index+2&&k<plan.length
+     if(!g.visible)return
+     const [x,z,y]=plan[k]
+     g.position.set(x,y,z)
+     g.scale.setScalar(s.plan?2.44:1)
+     g.rotation.y=-atan2(x-s.x,s.z-z)
+     g.rotation.z=t*.065
+   })
+   stream(s)
+   s.range=hypot(tx-s.x,tz-s.z)
+   s.fast=!!fast
    waves(t);sun.track(s.x,s.y,s.z)
    if(active&&s.status!=='active'){
      const win=s.status==='arrived'
      finish(win,win?l('已安全停稳','Parked safely'):s.status==='rough'?l('接地未通过','Landing missed'):l('偏离航线','Off course'),
-       win?l('接地下降率 ','Landing rate ')+s.impact.toFixed(1)+' m/s · '+s.hits+'/'+(alt?2:6)+l(' 航标',' markers'):l('对准跑道，减小滚转和下降速度。可从进近练习重新开始。','Align with the runway and reduce bank and sink rate. Try final approach.'))
+       win?l('接地下降率 ','Landing rate ')+s.impact.toFixed(1)+' m/s · '+s.hits+'/'+(alt===1?2:plan.length)+l(' 航标',' markers'):l('对准跑道，减小滚转和下降速度。可从进近练习重新开始。','Align with the runway and reduce bank and sink rate. Try final approach.'))
    }
  }
- return {step,reset,speed:()=>s.velocity,dispose:sun.dispose,hud(){
-   const [x,z]=route[s.index]??[0,-3450]
+ return {step,reset,position:()=>s,travel:p=>setFlight(s,p[4],true),navigate:n=>{if(alt===2&&n!=null)setFlight(s,n)},speed:()=>s.velocity,dispose:sun.dispose,hud(){
+   const plan=s.plan||route
+   const [tx,tz,cn,en]=atlas.airroute.sites[s.destination??1]
+   const [x,z]=plan[s.index]??[tx,tz]
    const speed=Math.round(s.velocity*1.9438)
-   return {title:s.guide?l('航线辅助','GUIDANCE'):l('手动飞行','MANUAL'),
-    goal:!s.started?l('按 W 或油门起飞','W or throttle to begin'):s.landed?l('按住刹车停稳','Hold brake'):s.index===6?l('对准跑道 36','Runway 36'):l('航标 ','Waypoint ')+(s.index+1)+'/6',
+   return {destination:s.destination??1,title:alt===2?l(cn,en)+(s.fast?' ×6':''):s.guide?l('航线辅助','GUIDANCE'):l('手动飞行','MANUAL'),
+    goal:!s.started?l('按 W 或油门起飞','W or throttle to begin'):s.landed?l('按住刹车停稳','Hold brake'):s.index===plan.length?l('对准跑道 36','Runway 36'):l('航标 ','Waypoint ')+(s.index+1)+'/'+plan.length,
     distance:Math.round(hypot(x-s.x,z-s.z)),bearing:heading(x-s.x,z-s.z,s.heading),
-    stats:[['IAS',speed+' kt',speed/164],['ALT',Math.round(s.y)+' m',s.y/330],['PWR',Math.round(s.throttle*100)+'%',s.throttle]],
+    stats:[['IAS',speed+' kt',speed/164],['ALT',Math.round(s.y)+' m',s.y/(s.plan?900:330)],['PWR',Math.round(s.throttle*100)+'%',s.throttle]],
     flight:{bank:s.roll,pitch:s.pitch,hdg:(Math.round(s.heading*180/PI)%360+360)%360,vs:s.vs.toFixed(1)},
     prompt:s.warning?l('空速过低','LOW SPEED'):s.landed?l('空格 · 刹车','Space · Brake'):null,
-    controls:[['KeyW',l('油门+','PWR+')],['KeyS',l('油门−','PWR−')],['Space',l('刹车','Brake')],['KeyV',l('视角','View')],['KeyF',l('辅助','Assist')]]
+    controls:[...(s.plan?[['ShiftLeft','×6']]:[]),['KeyW',l('油门+','PWR+')],['KeyS',l('油门−','PWR−')],['Space',l('刹车','Brake')],['KeyV',l('视角','View')],['KeyF',l('辅助','Assist')]]
    }
  }}
 }

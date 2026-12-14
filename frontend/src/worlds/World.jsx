@@ -130,6 +130,7 @@ export default function World({project,wide}){
      </>}
      <Stick send={send}/><div className="world-buttons mobile-actions">{<Trigger send={send} task="boost" title={atlas.boost[n]}/>}{<Trigger send={send} task="action" title={atlas.verb[n]}/>}{id==='blue'&&hud.challenge&&<Trigger send={send} task="recover" title={games.blue.skill[n]}/>}{id==='blue'&&<Trigger send={send} task="lower" title={text('下潜','Dive')}/>}</div>
     </>}
+    {hud.running&&!(hud.challenge&&id==='valley')&&<button type="button" className="world-lock" aria-pressed={hud.locked||hud.tracking} onClick={()=>send('lock')}>{hud.locked?text('已锁定','Locked'):hud.tracking?text('跟随','Follow'):text('锁视角','Lock view')} · L</button>}
     {hud.running&&<button type="button" className="audio-switch" aria-pressed={hud.sounding} onClick={()=>send('sound')}>{text('音效','Audio')} · {hud.sounding?'ON':'OFF'}</button>}
     {!map&&<button type="button" className="photo-btn" onClick={()=>send('photo')} title={text('保存游戏画面','Save frame')} aria-label={text('保存游戏画面','Save frame')}>
      <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.75" fill="none"><path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/></svg></button>}

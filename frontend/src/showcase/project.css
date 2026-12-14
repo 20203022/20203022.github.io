@@ -18,6 +18,7 @@
 .still-gallery header,.still-gallery button span,.still-gallery figcaption{display:flex;align-items:center;gap:12px}
 .still-gallery header{justify-content:space-between;margin-bottom:15px}
 .still-gallery small{color:var(--text-secondary)}
+.still-gallery>div:has(>button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
 .still-gallery>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .still-gallery>div button{display:block;text-align:left;overflow:hidden}
 .still-gallery>div img{width:100%;aspect-ratio:1.84;object-fit:cover;border-radius:11px;transition:filter .22s ease}

@@ -42,7 +42,7 @@ export function powerplant(plane){
  rotor.add(disc)
  let speed=0
  return (s,dt)=>{
-   const target=s.started?37+175*s.throttle:0
+   const target=s.started?37+175*(s.rpm??s.throttle):0
    speed+=(target-speed)*(1-Math.exp(-dt*4))
    const blur=clamp((speed-23)/108,0,1)
    rotor.rotation.z=(rotor.rotation.z+dt*speed)%TAU

@@ -15,10 +15,10 @@ async function webp(path){
   const data=await readFile(new URL('public'+path,import.meta.url))
   assert.equal(data.subarray(8,12).toString(),'WEBP',path)
 }
-test('each game has a cover and two alternate views with captions in both languages',async()=>{
+test('each game has a cover and all alternate views with captions in both languages',async()=>{
   for(const {id} of groupByType(entries,'game')){
     const captions=media[id].slice(5)
-    assert.equal(captions.length,3)
+    assert.equal(captions.length,id==='wildtide'?4:3)
     for(const [j,pair] of captions.entries()){
       assert.equal(pair.length,2)
       await webp(photo(id,j))

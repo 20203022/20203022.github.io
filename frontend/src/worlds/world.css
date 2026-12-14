@@ -94,3 +94,7 @@
 .model-loading button{padding:9px 16px;border-radius:12px;border:1px solid #fff8;font-size:14px;background:#0c1729aa}
 .world .model-credit{font-size:12px;color:#f4f7fe;opacity:.8;text-decoration:underline;text-underline-offset:4px}
 .world .model-credit:hover{opacity:1}
+
+.world .world-lock{position:absolute;top:19px;right:338px;border-radius:30px;background:#071829cf;color:#f4faff;border:1px solid #c4e9ff3d;padding:11px 14px;z-index:4;font:600 12px var(--mono)}
+.world .world-lock[aria-pressed=true]{color:var(--hot)}
+@media(max-width:860px),(pointer:coarse){.world .world-lock{display:none}}

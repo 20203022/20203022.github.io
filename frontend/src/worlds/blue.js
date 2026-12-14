@@ -1,3 +1,4 @@
+import {integrate,propel,separate,boom} from './physics.js'
 import {trailPair,oceanBubbles} from '../trails/elements.js'
 import {sonarDial} from '../trails/guide.js'
 import {reef} from './places.js'
@@ -45,7 +46,7 @@ export function blue(scene,map){
  }
  detail(sand,scene.userData.materials,'beach',[135,135],[3.6,4.6,7])
  terrain(scene,620,210,bottom,(x,z)=>new T.Color('#7dcac4').multiplyScalar(.58+.21*sin(x*.65+z)+r()*.25),sand)
- const roots=[]
+ const roots=[],pillars=[],focus=new T.Vector3(),desired=new T.Vector3()
  for(let i=0;i<1300;i++){
   const x=r()*320-160,z=r()*320-160,y=bottom(x,z)
   const size=r()**3*7+.45
@@ -71,6 +72,7 @@ export function blue(scene,map){
    const a=j*TAU/9,h=6+r()*10
    add('column','#557c7c',x+cos(a)*9,y+h*.5,z+sin(a)*9,1,h,1,0,j*.022)
    const px=x+cos(a)*9,pz=z+sin(a)*9
+   pillars.push([px,pz,y+h])
    for(const d of [.09,.22,.85,.91]){
     add('column','#274f58',px,y+h*d,pz,1.116,.24,1.116)
     add('column','#48eddf',px,y+h*d+.15,pz,1.061,.036,1.061,0,0,0,true)
@@ -93,7 +95,7 @@ export function blue(scene,map){
  reef(scene,bottom,map)
  const animateLife=ecosystem(scene,map),sway=seaGarden(scene,roots)
  const sub=nautilus(scene,map),dots=weather(scene,820,'#c5ffff',47,28,.083,-1.4)
- const s={x:0,z:8,y:-10,dy:0,pace:0,face:0,lean:0}
+ const s={x:0,z:8,y:-10,dy:0,pace:0,face:0,lean:0,vx:0,vz:0,rotor:0,impact:0}
  const rays=[]
  for(let n=0;n<14;n++){
   const light=glow(scene,map,'#71ecff',0,1,0,1+r()*2.7,41,.14)
@@ -106,13 +108,25 @@ export function blue(scene,map){
  sonar.rotation.x=PI*.5;sonar.material.transparent=true
  return {sky,s,radius:148,ground:bottom,update(dt,i,cam,t){
    const pace=i.boost?22:10
-   s.pace=damp(s.pace,i.z*pace,3.7,dt)
-   s.face+=smoothTurn(s.face,i.yaw)*min(1,dt*5)
-   s.lean=damp(s.lean,-i.x*.25,5,dt)
-   s.x=clamp(s.x+(sin(s.face)*s.pace+i.x*cos(s.face)*pace*.74)*dt,-142,142)
-   s.z=clamp(s.z+(-cos(s.face)*s.pace+i.x*sin(s.face)*pace*.74)*dt,-142,142)
-   s.dy=damp(s.dy,(+i.action- +i.lower)*8,5,dt)
-   s.y=clamp(s.y+dt*s.dy,bottom(s.x,s.z)+3.2,4.6)
+   integrate(dt,h=>{
+     s.face+=smoothTurn(s.face,i.yaw)*(1-Math.exp(-5.8*h))
+     propel(s,{x:i.x*.72,z:i.z},s.face,pace,2.68,1.64,h)
+     const lateral=cos(s.face)*s.vx+sin(s.face)*s.vz
+     s.lean=damp(s.lean,-lateral*.029,5,h)
+     s.x=clamp(s.x+s.vx*h,-142,142);s.z=clamp(s.z+s.vz*h,-142,142)
+     s.impact*=Math.exp(-6*h)
+     for(const [x,z,top] of pillars)if(s.y<top+1.12)s.impact=Math.max(s.impact,separate(s,s,x,z,2.65,.19))
+     const ballast=(Number(!!i.action)-Number(!!i.lower))*19
+     s.dy+=h*(ballast-s.dy*(1.31+.132*abs(s.dy)))
+     const bed=bottom(s.x,s.z)+3.2
+     s.y+=h*s.dy
+     if(s.y<bed||s.y>4.6){
+       s.y=clamp(s.y,bed,4.6)
+       s.impact=Math.max(s.impact,abs(s.dy));s.dy*=-.16
+     }
+     s.pace=s.vx*sin(s.face)-s.vz*cos(s.face)
+     s.rotor+=h*(4+s.pace*1.65)
+   })
    sub(s,t);tick.value=t;water.material.uniforms.t.value=t
    dots(dt,s.x,s.y-12,s.z)
    animateLife(t);sway(t);oxygen(s,t)
@@ -124,7 +138,9 @@ export function blue(scene,map){
    sonar.position.set(s.x,s.y,s.z)
    sonar.scale.setScalar(3.78+36*v);sonar.material.opacity=.56*(1-v)**2*min(v*12,1)
    const distance=cam.aspect<1?12:8
-   cam.position.set(s.x-distance*sin(i.yaw),min(6.7,s.y+1.75+i.pitch*6),s.z+distance*cos(i.yaw))
+   focus.set(s.x,s.y,s.z)
+   desired.set(s.x-distance*sin(i.yaw),min(6.7,s.y+1.75+i.pitch*6+s.impact*.016*sin(t*17)),s.z+distance*cos(i.yaw))
+   boom(cam,focus,desired,bottom,.64)
    cam.lookAt(s.x+sin(i.yaw)*6,s.y+1.4,s.z-cos(i.yaw)*6)
  }}
 }

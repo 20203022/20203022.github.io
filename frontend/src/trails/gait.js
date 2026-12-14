@@ -116,8 +116,9 @@ export function stride(d,land,t,dt,nod=0,attention=0,onStep){
  const sway=sin(phase)*power
  const weight=-.022-.016*power+.021*power*cos(2*phase-.48)+.004*sin(1.66*t+d.rest)
  const lean=clamp(d.turn*speed*.011,-.14,.14)
- const pitch=-clamp(front,-.38,.38)+.017*power*sin(2*phase)+.043*nod
- const roll=clamp(side,-.28,.28)+.029*sway+lean
+ const swim=d.swim||0
+ const pitch=-clamp(front,-.38,.38)+.017*power*sin(2*phase)+.043*nod-swim*(.126+.033*sin(3.7*t+d.rest))
+ const roll=clamp(side,-.28,.28)+.029*sway+lean+.033*swim*cos(3.7*t+d.rest)
  const blend=init?1:1-Math.exp(-dt*14)
  pet.rotation.order='YXZ'
  pet.rotation.x+=(pitch-pet.rotation.x)*blend;pet.rotation.z+=(roll-pet.rotation.z)*blend

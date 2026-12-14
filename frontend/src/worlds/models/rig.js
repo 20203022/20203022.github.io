@@ -186,6 +186,10 @@ export function wanderer(scene){
    const speed=min(1,s.pace/8),air=abs(s.vy)>.3
    g.userData.gliding=glide;g.position.set(s.x,s.y,s.z);g.rotation.y=-s.face
    body.position.y=.038*speed*abs(sin(f))+.003
+   if(s.swimming){
+     g.rotation.x=-.42
+     body.position.y+=.076*sin(3.6*t)
+   }else g.rotation.x=0
    bones[spine].rotation.set(.09*speed+.012*sin(2.3*t),.168*speed*sin(f),.026*sin(f)*speed)
    bones[head].rotation.set(-speed*.05,-bones[spine].rotation.y*.68+.051*sin(t*.93),0)
    sides.forEach(({hip,knee,ankle,shoulder,elbow,wrist},j)=>{
@@ -196,6 +200,13 @@ export function wanderer(scene){
      bones[shoulder].rotation.set(glide?-.38:.4*step+.086,0,d*(glide?.92:-.175))
      bones[elbow].rotation.x=glide?-.28:-.16-.52*speed
      bones[wrist].rotation.z=-d*.075
+     if(s.swimming){
+       const stroke=3.9*t+j*PI
+       bones[shoulder].rotation.set(.57+.68*cos(stroke),0,d*(.91+.58*sin(stroke)))
+       bones[elbow].rotation.x=-.44-.21*sin(stroke)
+       bones[hip].rotation.x=.39*sin(2*stroke+d)
+       bones[knee].rotation.x=.29+.17*cos(2*stroke)
+     }
    })
    fabric(t,glide?1:speed,glide)
  }

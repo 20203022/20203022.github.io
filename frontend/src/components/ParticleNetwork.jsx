@@ -149,7 +149,13 @@ export default function ParticleNetwork({ mode = 0, paused = false, density = 1 
       mouseRef.current.x = e.clientX - box.left;
       mouseRef.current.y = e.clientY - box.top;
     };
-    const onDown = e => { onMove(e); mouseRef.current.down = true; };
+    const impulses = [];
+    const onDown = e => {
+      onMove(e);
+      mouseRef.current.down = true;
+      impulses.push({ x: mouseRef.current.x, y: mouseRef.current.y, age: 0 });
+      if (impulses.length > 4) impulses.shift();
+    };
     const onUp = () => { mouseRef.current.down = false; };
     canvas.addEventListener('pointercancel', onUp);
     canvas.addEventListener('pointermove', onMove);
@@ -165,6 +171,8 @@ export default function ParticleNetwork({ mode = 0, paused = false, density = 1 
         return;
       }
       const t = timeRef.current++;
+      for (const wave of impulses) wave.age++;
+      if (impulses[0]?.age > 48) impulses.shift();
       const particles = particlesRef.current;
       const pulses = pulsesRef.current;
       const mx = mouseRef.current.x;
@@ -357,6 +365,15 @@ export default function ParticleNetwork({ mode = 0, paused = false, density = 1 
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
+        for (const wave of impulses) {
+          const u = p.x - wave.x, v = p.y - wave.y;
+          const distance = Math.max(1, Math.hypot(u, v));
+          const crest = (distance - wave.age * 6) / 14;
+          if (Math.abs(crest) > 2 || !Number.isFinite(p.vx + p.vy)) continue;
+          const force = Math.exp(-crest * crest) * (1 - wave.age / 48) * .61;
+          p.vx += force * u / distance;
+          p.vy += force * v / distance;
+        }
 
         switch (modeRef.current) {
           // ==================== MODES 0-7: Original ====================

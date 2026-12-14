@@ -1,4 +1,5 @@
 import {releaseMaps} from './models/assets.js'
+import {mouseLook} from './mouseLook.js'
 import {capture} from '../showcase/capture.js'
 import {finishing} from '../trails/grade.js'
 import {newRun,prepare,advanceRun,goalOf,recovery,turnAssist,targetAngle} from './missions.js'
@@ -78,16 +79,25 @@ export function startWorld(canvas,id,report,assets){
    const challenge=run?{...run,records:[...scores],goal:p,
      delta:p?targetAngle(s,p,controls.yaw):0,
      range:p?Math.round(Math.hypot(p.x-s.x,p.z-s.z,diving?p.y-s.y:0)):0}:null
-   report({quality:fx.enabled,hdAvailable:fx.supported,challenge,records:[...scores],detailed:!!assets,inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
+   report({locked:cursor.locked(),tracking:cursor.tracking,quality:fx.enabled,hdAvailable:fx.supported,challenge,records:[...scores],detailed:!!assets,inspecting:!!inspection,running,completed,sounding,trial,raceTime,best,found:[...found],selected,direction,goal,range:goal?Math.round(distance(s,goal)):0,
     x:s.x,y:s.y,z:s.z,yaw:controls.yaw,pace:Math.round(Math.abs(s.pace)*3.6),
     progress:progress.amount,notice:message?.end>t?message.text:'',index:message?.i})
  }
  function resetInputs(){
    pointer=null;controls.recover=false;keys.clear();held.clear();stick=[0,0];controls.jump=false;controls.action=false;controls.boost=false;controls.lower=false;controls.x=0;controls.z=0
  }
+ const cursor=mouseLook(canvas,{
+   allowed:()=>running&&!(run&&skies)&&!inspection,
+   changed:()=>{pointer=null;emit()},escape:pause,
+   move:(x,y)=>{
+     controls.yaw+=x*.0048
+     controls.pitch=clamp(controls.pitch+y*.0034,-.24,.74)
+     explicitLook=t+1.12
+   }
+ })
  function pause(){
    if(!running)return
-   resetInputs();running=false;audio?.enable(false);emit()
+   resetInputs();running=false;cursor.release();audio?.enable(false);emit()
  }
  const action=what=>{
    if(what==='pause')return pause()
@@ -116,7 +126,7 @@ export function startWorld(canvas,id,report,assets){
      Object.assign(s,initial);controls.yaw=0;controls.pitch=0;selected=choose(world,s,found);resetInputs()
      message=null;progress={index:-1,amount:0};refresh=true
    }
-   running=true;audio?.enable(sounding);completed=false;canvas.focus({preventScroll:true});last=performance.now();emit()
+   running=true;audio?.enable(sounding);completed=false;canvas.focus({preventScroll:true});cursor.engage();last=performance.now();emit()
  }
  function chooseGoal(i){
    if(found.includes(i)||!world.stops[i])return
@@ -127,6 +137,7 @@ export function startWorld(canvas,id,report,assets){
  function down(e){
    if(inspection&&e.code==='Escape'){command('exitView');return}
    if(!running||e.ctrlKey||e.metaKey||e.altKey)return
+   if(e.code==='KeyL'&&!e.repeat){e.preventDefault();cursor.toggle();return}
    if(e.code==='Escape'||e.code==='KeyP'){pause();return}
    if(run&&driving&&e.code==='KeyR'&&!e.repeat){action('retryGate');return}
    if(e.target.closest('input,textarea,select,dialog'))return
@@ -138,7 +149,7 @@ export function startWorld(canvas,id,report,assets){
  }
  const up=e=>keys.delete(e.code)
  const onPointer=e=>{
-   if(!running||run&&skies)return
+   if(!running||cursor.locked()||cursor.tracking&&e.pointerType==='mouse'||run&&skies)return
    canvas.setPointerCapture(e.pointerId)
    pointer={id:e.pointerId,x:e.clientX,y:e.clientY}
  }
@@ -151,6 +162,7 @@ export function startWorld(canvas,id,report,assets){
  }
  const end=e=>{if(e.pointerId===pointer?.id)pointer=null}
  function command(what,value){
+  if(what==='lock'){cursor.toggle();return}
   if(what==='quality'){
     fx.toggle(!fx.enabled)
     try{localStorage.setItem('trails-quality',fx.enabled?'hd':'lite')}catch{ /* optional */ }
@@ -287,7 +299,7 @@ export function startWorld(canvas,id,report,assets){
  listeners.forEach(([el,event,fn])=>el.addEventListener(event,fn))
  emit();frame=requestAnimationFrame(loop)
  return {command,dispose(){
-   cancelAnimationFrame(frame);observe.disconnect();view.disconnect()
+   cursor.dispose();cancelAnimationFrame(frame);observe.disconnect();view.disconnect()
    listeners.forEach(([el,event,fn])=>el.removeEventListener(event,fn))
    releaseMaps(assets?.materials);audio?.close();inspection?.dispose();scene.userData.studio.dispose();stage.dispose?.();dropScene(scene);sprite.dispose();fx.dispose();renderer.dispose()
  }}

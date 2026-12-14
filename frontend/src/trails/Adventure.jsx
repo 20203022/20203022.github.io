@@ -6,7 +6,7 @@ import {launch} from './engine.js'
 import Icon from '../portfolio/Icon'
 import './trails.css'
 
-const names={KeyR:'R',KeyB:'B',KeyF:'F',KeyH:'H',KeyV:'V',KeyE:'E',KeyC:'C',KeyW:'W',KeyS:'S',Space:'␣',ShiftLeft:'⇧'}
+const names={KeyT:'T',KeyG:'G',KeyR:'R',KeyB:'B',KeyF:'F',KeyH:'H',KeyV:'V',KeyE:'E',KeyC:'C',KeyW:'W',KeyS:'S',Space:'␣',ShiftLeft:'⇧'}
 const duration=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 function Stick({send}){
  const stick=useRef(null)
@@ -101,18 +101,19 @@ export default function Adventure({project:p,wide}){
        {hud.best>0&&<small>{hud.result?.newBest?l('新纪录','New record'):l('本机最佳','Best')} · {duration(hud.best)}</small>}
        <div>
         {paused&&<button className="arc-main" onClick={()=>send('resume')}>{l('继续','Resume')} <Icon name="arrow" size={17}/></button>}
-        {(p.id==='airroute'?[2,0,1]:[0,1]).sort((a,b)=>hud.played?Number(b===hud.mode)-Number(a===hud.mode):0).map(k=><button key={k} className={!paused&&(hud.played?hud.mode===k:k===(p.id==='airroute'?2:0))?'arc-main':''} onClick={()=>send('new',k)}>
-         {hud.played&&hud.mode===k?(p.id==='loam'?l('回到出生点','Respawn'):l('重新开始','Restart')):k===2?l('群岛远航','Island tour'):k?p.alt[n]:p.primary[n]}{!paused&&(hud.played?hud.mode===k:k===(p.id==='airroute'?2:0))&&<Icon name="arrow" size={17}/>}
+        {(p.id==='airroute'?[2,0,1]:p.id==='wildtide'?[0,1,2]:[0,1]).sort((a,b)=>hud.played?Number(b===hud.mode)-Number(a===hud.mode):0).map(k=><button key={k} className={!paused&&(hud.played?hud.mode===k:k===(p.id==='airroute'?2:0))?'arc-main':''} onClick={()=>send('new',k)}>
+         {hud.played&&hud.mode===k?(p.id==='loam'?l('回到出生点','Respawn'):l('重新开始','Restart')):k===2?p.id==='wildtide'?l('潜水采珠','Pearl dive'):l('群岛远航','Island tour'):k?p.alt[n]:p.primary[n]}{!paused&&(hud.played?hud.mode===k:k===(p.id==='airroute'?2:0))&&<Icon name="arrow" size={17}/>}
         </button>)}
         {!paused&&<button onClick={()=>send('explore')}>{l('世界地图','World map')}</button>}
        </div>
+       <div className="capture-hint">{l('桌面自动锁定鼠标，L 释放或重新锁定，Esc 暂停。','Desktop mouse look · L releases or locks the cursor · Esc pauses')}</div>
        <footer><button onClick={()=>send('speed')}>{l('灵敏度','Look')} ×{hud.sensitivity}</button>{hud.hdAvailable&&<button aria-pressed={hud.hd} onClick={()=>send('quality')}>{hud.hd?l('画质 · 高清','Quality · High'):l('画质 · 流畅','Quality · Lite')} ⇄</button>}<a href="/trails/credits.txt" target="_blank" rel="noreferrer">{l('场景与素材','Credits')} ↗</a>
         {hud.canErase&&hud.played&&<button onClick={()=>{if(confirm(l('清除当前模式的方块改动和背包？','Erase edits and inventory for this mode?')))send('clear')}}>{l('重置这座岛','Reset island')}</button>}
        </footer>
      </div>}
      {!hud.mapOpen&&<div className="arc-tools">
        {hud.active&&!hud.puzzle&&<button className="map-toggle" onClick={()=>send('map')} aria-label={l('世界地图','World map')}>{l('地图','Map')} M</button>}
-       {hud.active&&!hud.puzzle&&p.id!=='airroute'&&<button className="cursor-lock" title={l('鼠标转向 · L','Mouse look · L')} aria-label={l('鼠标转向','Mouse look')} aria-pressed={hud.locked} onClick={()=>send('lock')}>{hud.locked?'◎':'⌖'}</button>}
+       {hud.active&&!hud.puzzle&&<button className="cursor-lock" title={l('L 锁定或释放鼠标 · Esc 暂停','L toggles mouse capture · Esc pauses')} aria-label={hud.locked||hud.tracking?l('释放鼠标','Release mouse'):l('锁定视角','Lock view')} aria-pressed={hud.locked||hud.tracking} onClick={()=>send('lock')}>{hud.locked?l('已锁定','Locked'):hud.tracking?l('跟随','Follow'):l('锁视角','Lock')} · L</button>}
        <button onClick={()=>send('sound')} aria-label={l('音效','Sound')} aria-pressed={!hud.muted}>{hud.muted?'♪ ×':'♫'}</button>
        <button onClick={()=>send('snap')} aria-label={l('保存画面','Save frame')}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
        {hud.active&&<button onClick={()=>send('pause')} aria-label={l('暂停','Pause')}><Icon name="pause"/></button>}

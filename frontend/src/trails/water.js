@@ -39,6 +39,16 @@ const surface=`
    vec2 r=wind(p*.31+vec2(.081,.052)*time+.036*q);
    vec2 tilt=(.44*w+.28*q+.235*r)*mix(.63,.92,smoothstep(.16,.86,eye.y));
    vec3 N=normalize(vec3(tilt.x,1.,tilt.y));
+   if(cameraPosition.y<0.){
+     float windowLight=smoothstep(.58,.86,-eye.y+.58*tilt.x);
+     float gleam=pow(max(0.,dot(-eye,normalize(vec3(.33,.94,-.24)))+tilt.y*.38),12.);
+     vec3 light=mix(vec3(.008,.095,.13),vec3(.19,.61,.66),windowLight);
+     light+=vec3(.27,.52,.51)*(tilt.x+tilt.y)+vec3(.48,.74,.66)*gleam;
+     gl_FragColor=vec4(mix(light,vec3(.006,.113,.164),smoothstep(6.,28.,dist)),1.);
+     #include <tonemapping_fragment>
+     #include <colorspace_fragment>
+     return;
+   }
    float fresnel=.043+.79*pow(1.-clamp(dot(eye,N),.0,1.),5.);
    vec3 ray=reflect(-eye,N);
    float h=max(0.,ray.y);
@@ -86,7 +96,7 @@ export function ocean(scene,size){
  else {
    const mirror=sea.onBeforeRender
    sea.onBeforeRender=function(renderer,scene,camera){
-     const enabled=!scene.userData.lite&&renderer.extensions.has('EXT_color_buffer_float')
+     const enabled=!scene.userData.lite&&renderer.extensions.has('EXT_color_buffer_float')&&camera.position.y>0
      u.reflectScene.value=+enabled
      if(enabled)mirror.call(this,renderer,scene,camera)
    }
@@ -95,6 +105,7 @@ export function ocean(scene,size){
    u.slopes.value.dispose()
    sea.getRenderTarget?.().dispose()
  })
+ sea.material.side=T.DoubleSide
  sea.rotation.x=-Math.PI/2;scene.add(sea)
  return t=>{u.time.value=t}
 }

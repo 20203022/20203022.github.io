@@ -1,7 +1,9 @@
 import * as T from 'three'
-import {clamp,random,batch,group} from '../worlds/craft.js'
+import {random,batch,group} from '../worlds/craft.js'
 import {texture} from '../worlds/models/tools.js'
-import {sky,aim,walk,look,ocean,beacon,heading} from './nature.js'
+import {newBody,traverse} from './voxelMotion.js'
+import {reef} from './reef.js'
+import {sky,aim,look,ocean,beacon,heading} from './nature.js'
 
 const {hypot,floor,cos,sin,abs,max,min}=Math
 const names=[['草甸','Meadow'],['花岗岩','Granite'],['原木','Cedar'],['白砖','Ivory'],['枝叶','Leaves'],['蓝晶','Azure']]
@@ -34,7 +36,7 @@ export function island(){
    if(abs(x)<9&&z<-5&&z>-19)y=4
    if(abs(x)<4&&z>=-6&&z<=-2)y=-z-2
    if(y<0)continue
-   for(let h=-2;h<=y;h++)set(x,h,z,h===y?(h<2?12:0):h<y-2?1:6)
+   for(let h=-5;h<=y;h++)set(x,h,z,h===y?(h<2?12:0):h<y-2?1:6)
    if(y>1&&rng()<.043&&(abs(x)>12||abs(z)>21)&&f<39)tree(x,y+1,z,rng()<.37)
    else if(y>1&&rng()<.028&&f>20)set(x,y,z+0,5)
  }
@@ -76,7 +78,7 @@ export function geometry(world){
  const pos=[],normal=[],color=[],uv=[],idx=[]
  for(const [key,id] of world.cells){
    const [x,y,z]=decode(key)
-   if(y<0)continue
+   if(y<0&&![world.get(x+1,y,z),world.get(x-1,y,z),world.get(x,y,z+1),world.get(x,y,z-1)].some(v=>v==null))continue
    for(const [n,u,v] of faces){
      const a=x+n[0],b=y+n[1],c=z+n[2]
      if(world.get(a,b,c)!=null)continue
@@ -133,7 +135,8 @@ export function create(ctx){
  scene.background=scene.environment=ctx.models.sunset
  scene.backgroundIntensity=.208;scene.environmentIntensity=.173
  scene.backgroundRotation.y=scene.environmentRotation.y=2.81
- const water=ocean(scene,6400)
+ const water=ocean(scene,6400),sea=reef(scene,()=>-5.12,fog,true)
+ let body=newBody()
  const blocks=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({map:tiles(),vertexColors:true,roughness:.91}))
  blocks.material.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
@@ -185,7 +188,7 @@ export function create(ctx){
    try{localStorage.setItem(key(mode),JSON.stringify({inv,edits:[...world.edits],win}));dirty=false}catch{ping(l('本机存储空间不足','Storage unavailable'),false)}
  }
  function reset(m){
-   save();history.length=0;mode=m;world=island();inv=[8,6,12,6,3,0];win=false
+   body=newBody();save();history.length=0;mode=m;world=island();inv=[8,6,12,6,3,0];win=false
    try{
      const data=JSON.parse(localStorage.getItem(key(m)))
      if(data&&data.inv?.length===6&&data.inv.every(n=>Number.isInteger(n)&&n>=0)){
@@ -199,7 +202,8 @@ export function create(ctx){
  }
  function solid(x,y,z){
    for(const dx of [-.27,.27])for(const dz of [-.27,.27])for(const dy of [.04,.8,1.66]){
-     if(world.get(floor(x+dx),floor(y+dy),floor(z+dz))!=null)return true
+     const h=floor(y+dy)
+     if(world.get(floor(x+dx),max(0,h),floor(z+dz))!=null||h<0&&world.get(floor(x+dx),h,floor(z+dz))!=null)return true
    }
    return false
  }
@@ -208,24 +212,9 @@ export function create(ctx){
    for(let k=0;k<6;k++)if(i.tap('Digit'+(k+1)))chosen=k
    if(i.tap('KeyR'))chosen=(chosen+1)%6
    const flying=mode===1
-   const grounded=s.y<=.08||solid(s.x,s.y-.09,s.z)
-   if(grounded&&i.tap('Space'))s.vy=8.1
-   const fast=i.has('ShiftLeft')||i.has('ShiftRight')
-   if(flying)s.vy=(fast?18:9)*(i.has('Space')-i.has('KeyC'))
-   else s.vy=max(-15,s.vy-21*dt)
-   const move=dt*s.vy,steps=1+floor(abs(move)/.17)
-   for(let j=0;j<steps;j++){
-     if(solid(s.x,s.y+move/steps,s.z)){s.vy=0;break}
-     s.y=clamp(s.y+move/steps,.05,58)
-   }
-   walk(s,i,dt,flying?(fast?30:12):fast?10.4:5.7,(x,z)=>{
-     if(!inside('loam',x,z))return false
-     if(!solid(x,s.y,z))return true
-     if(!flying&&grounded&&!solid(x,s.y+1.01,z)){s.y+=1.01;return true}
-     return false
-   })
+   const eye=traverse(s,body,i,dt,t,flying,solid)
    frontier.update(s)
-   look(camera,s,1.53);camera.updateMatrixWorld()
+   look(camera,s,eye);camera.updateMatrixWorld()
    const dir=i.pick?new T.Vector3(i.pick.x,i.pick.y,.5).unproject(camera).sub(camera.position).normalize():
      camera.getWorldDirection(new T.Vector3())
    hit=hitBlock(world,camera.position,dir)
@@ -293,9 +282,10 @@ export function create(ctx){
      g.position.set(x,y+.041*abs(sin(t*3+j)),z);g.rotation.y=-angle
    })
    motes(dt,s.x,s.y-4,s.z)
-   tool.draw(s,chosen,dt,t,i.x||i.z,active);light.track(s.x,s.y,s.z);water(t)
+   tool.draw(s,chosen,dt,t,i.x||i.z,active);light.track(s.x,s.y,s.z);water(t);sea.update(camera,t)
  }
  function travel([x,z,,,type]){
+    body=newBody()
     Object.assign(s,{x:x+.5,z:z+25.5,y:type===3?21:19,yaw:0,pitch:type===3?-.15:-.312,vy:0})
     if(z===14){s.z=14.5;s.y=5}
     while(s.y<=46&&solid(s.x,s.y,s.z))s.y++
@@ -303,12 +293,13 @@ export function create(ctx){
  }
  return {reset,step,save,position:()=>s,travel,erase(m){dirty=false;try{localStorage.removeItem(key(m))}catch{ /* Optional. */ }},dispose:light.dispose,
    hud(){return {
-     title:mode?l('无限建造','Creative'):win?l('风灯已亮','Lantern lit'):l('复燃风灯','Light the tower'),
-     goal:mode?l('空格上升 · C 下降','Space rises · C descends'):win?l('自由探索和建造','Explore and build'):inv[5]<3?l('寻找蓝晶','Mine crystals')+' '+inv[5]+'/3':l('前往风灯，按 F 交付','Take crystals to tower · F'),
+     stats:body.swimming?[[l('氧气','Air'),Math.ceil(body.oxygen)+'%',body.oxygen/100]]:[],
+     title:body.swimming?l('游泳','Swimming'):mode?l('无限建造','Creative'):win?l('风灯已亮','Lantern lit'):l('复燃风灯','Light the tower'),
+     goal:body.swimming?l('空格上浮 · C 下潜','Space rise · C dive'):mode?l('空格上升 · C 下降','Space rises · C descends'):win?l('自由探索和建造','Explore and build'):inv[5]<3?l('寻找蓝晶','Mine crystals')+' '+inv[5]+'/3':l('前往风灯，按 F 交付','Take crystals to tower · F'),
      bearing:heading(.5-s.x,-11.5-s.z,s.yaw),distance:Math.round(hypot(s.x-.5,s.z+11.5)),
      prompt:near&&!mode&&inv[5]>=3&&!win?l('F · 点亮风灯','F · Light tower'):hit?'F '+l(...names[[0,1,2,3,4,5,0,3,4,3,1,3,3,0,3][hit.id]])+'  /  E '+l(...names[chosen]):null,
      undo:history.length,slots:names.map((n,k)=>[l(...n),mode?'∞':inv[k],tones[k]]),chosen,
-     controls:[['KeyF',near&&inv[5]>=3&&!mode?l('交付','Give'):l('采掘','Mine')],['KeyE',l('放置','Place')],['Space',mode?l('上升','Up'):l('跳跃','Jump')],['ShiftLeft',l('加速','Fast')],...(hypot(s.x,s.z)<34?[['KeyB',l('架桥','Bridge')]]:[]),...(mode?[['KeyC',l('下降','Down')]]:[])],
+     controls:[['KeyF',near&&inv[5]>=3&&!mode?l('交付','Give'):l('采掘','Mine')],['KeyE',l('放置','Place')],['Space',body.swimming?l('上浮','Rise'):mode?l('上升','Up'):l('跳跃','Jump')],['ShiftLeft',l('加速','Fast')],...(hypot(s.x,s.z)<34?[['KeyB',l('架桥','Bridge')]]:[]),...(mode||body.swimming?[['KeyC',body.swimming?l('下潜','Dive'):l('下降','Down')]]:[])],
      reticle:true,canErase:true
    }}
  }

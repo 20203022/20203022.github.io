@@ -34,8 +34,19 @@ export function Film({zh,china}){
    if(button)row.scrollLeft=button.offsetLeft-(row.clientWidth-button.offsetWidth)/2
  },[chapter])
  function step(dir){seek((Math.round(vid.current.currentTime*24)+dir)/24)}
+ function shortcut(e){
+   if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,select,button,a,video'))return
+   if(!['KeyJ','KeyK','KeyL','ArrowLeft','ArrowRight','Space'].includes(e.code))return
+   e.preventDefault()
+   if(e.code==='KeyJ'||e.code==='KeyL'){
+     const go=Math.max(0,Math.min(cuts.length-1,chapter+(e.code==='KeyJ'?-1:1)))
+     seek(cuts[go][0],playing)
+   }else if(e.code.startsWith('Arrow'))step(e.code==='ArrowLeft'?-1:1)
+   else if(playing)vid.current.pause()
+   else vid.current.play().catch(()=>warn(true))
+ }
  const active=cuts[chapter]
- return <div className={'film screening '+name}>
+ return <div className={'film screening '+name} tabIndex={0} onKeyDown={shortcut} role="region" aria-label={zh?'影片播放和分镜':'Playback and chapters'}>
    <div className="film-frame">
     <video onError={()=>warn(true)} onPlaying={()=>{play(true);warn(false)}} onPause={()=>play(false)}
       onTimeUpdate={e=>position(e.currentTarget)}
@@ -55,6 +66,10 @@ export function Film({zh,china}){
       {[.5,.75,1,1.25,1.5,2].map(n=><option key={n} value={n}>{n}×</option>)}
      </select>
    </div>
+   <div className="scrub-film">
+     <input type="range" min="0" max={duration-1/24} step={1/24} value={Math.min(now,duration-1/24)} onChange={e=>seek(+e.target.value)} aria-label={zh?'影片逐帧定位':'Seek frame'}/>
+     <span>{zh?'聚焦播放器后，J / L 切镜头，K 播放，方向键逐帧':'Focus player · J / L scenes · K play · arrows step'}</span>
+   </div>
    <div className="reel" ref={strip}>
     {cuts.map(([time,title,en],i)=><button key={en} aria-pressed={i===chapter} onClick={()=>{
       const v=vid.current
@@ -73,7 +88,17 @@ export function Pelican({zh}){
  const ref=useRef(null),slider=useRef(null),reading=useRef(null),cursor=useRef(0),rate=useRef(1)
  const [paused,pause]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
  const [speed,pace]=useState(1),[ready,setReady]=useState(false),[study,toggle]=useState(false)
- const phase=useRef(null)
+ const phase=useRef(null),actual=useRef(1),drag=useRef(null)
+ function startDrag(e){
+   e.currentTarget.setPointerCapture(e.pointerId)
+   drag.current={id:e.pointerId,x:e.clientX,time:cursor.current}
+   pause(true)
+ }
+ function scrub(e){
+   if(e.pointerId!==drag.current?.id)return
+   const value=drag.current.time+(e.clientX-drag.current.x)*3.2/e.currentTarget.clientWidth
+   show((value%1.6+1.6)%1.6)
+ }
  function show(at){
    cursor.current=at
    ref.current?.contentDocument?.documentElement?.setCurrentTime?.(at)
@@ -93,7 +118,11 @@ export function Pelican({zh}){
    svg.pauseAnimations()
    let id,last=0
    function draw(now){
-     if(!paused&&last)cursor.current+=Math.min(.066,(now-last)/1000)*rate.current
+     if(!paused&&last){
+       const dt=Math.min(.066,(now-last)/1000)
+       actual.current+=(rate.current-actual.current)*(1-Math.exp(-dt*6.1))
+       cursor.current+=dt*actual.current
+     }
      show(cursor.current)
      last=now
      if(!paused)id=requestAnimationFrame(draw)
@@ -102,7 +131,7 @@ export function Pelican({zh}){
    return ()=>cancelAnimationFrame(id)
  },[paused,ready,study])
  return <div className="bird">
-  <div className="bird-sheet">
+  <div className="bird-sheet" onPointerDown={startDrag} onPointerMove={scrub} onLostPointerCapture={()=>{drag.current=null}} title={zh?'左右拖动查看踏板动作':'Drag to scrub the pedal cycle'}>
    <object type="image/svg+xml" tabIndex={-1} data="/showcase/pelican.svg" ref={ref} onLoad={()=>setReady(true)} aria-label={zh?'鹈鹕骑行':'Cycling pelican'}/>
    {study&&<svg viewBox="0 0 1100 650" className="bird-study" aria-hidden="true">
      {[335,754].map(x=><g key={x}><circle cx={x} cy="458" r="119"/><path d={'M'+(x-135)+' 458h270M'+x+' 323v270'}/></g>)}

@@ -200,10 +200,41 @@ for(const id of Object.keys(packs)){
        assert.ok(o.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)))
      })
      assert.deepEqual([...kinds].sort(),['fast-rig','long-rig','pet-rig','wing-rig'])
-     inputs.z=-1;tick(230)
-     assert.equal(app.position().sailing,true)
-     inputs.z=1;tick(115)
+     inputs.z=-1;tick(320)
      assert.equal(app.position().sailing,false)
+     assert.equal(app.position().swimming,true)
+     inputs.z=0
+     held.add('KeyC');tick(26);held.delete('KeyC')
+     assert.ok(camera.position.y<-.55)
+     assert.equal(scene.userData.diving,true)
+     tick(1,'KeyG')
+     assert.equal(app.position().sailing,false)
+     held.add('Space');tick(28);held.delete('Space')
+     assert.ok(camera.position.y>0)
+     tick(1,'KeyG')
+     assert.equal(app.position().sailing,true)
+     tick(1,'KeyG');tick(10)
+     assert.equal(app.position().sailing,false)
+     assert.equal(app.position().swimming,true)
+     tick(1,'KeyG');inputs.z=1;tick(112)
+     assert.equal(app.position().sailing,false)
+     assert.equal(app.position().swimming,false)
+     app.reset(2);inputs.z=0;tick(2)
+     assert.equal(scene.userData.diving,true)
+     assert.ok(app.hud().controls.some(([code])=>code==='KeyC'))
+     const {beds}=await import('./src/trails/reef.js')
+     win=null
+     for(const [index,[x,z]] of beds.entries()){
+       const player=app.position()
+       for(let k=0;k<170&&Math.hypot(x-player.x,z-player.z)>1.37;k++){
+         inputs.dx=(Math.atan2(x-player.x,player.z-z)-player.yaw)/.0051
+         inputs.z=1;held.add('KeyC');tick(1);inputs.dx=0
+       }
+       inputs.z=0;held.delete('KeyC');tick(1,'KeyF')
+       assert.ok(app.hud().goal.includes((index+1)+'/3'))
+     }
+     held.add('Space');tick(35);held.delete('Space')
+     assert.equal(win,true)
      app.reset(1);inputs.z=0
      tick(1,'KeyF');tick(16)
      assert.ok(app.hud().controls.some(([k])=>k==='KeyV'))
@@ -215,6 +246,21 @@ for(const id of Object.keys(packs)){
      assert.ok(camera.position.toArray().every(Number.isFinite))
      inputs.z=0;tick(1,'KeyF')
      assert.equal(app.position().riding,false)
+     app.reset(1);tick(1,'KeyR')
+     const rider=app.position()
+     rider.x=-47;rider.z=12
+     tick(66)
+     const animal=scene.getObjectByName('pet-rig')
+     const pose=animal.parent.parent
+     assert.ok(Math.abs(pose.rotation.x)<.24,'swimming animal keeps a level back')
+     assert.ok(pose.position.y> -2.65&&pose.position.y< -1.91)
+     tick(1,'KeyF');tick(17)
+     assert.equal(rider.swimming,true)
+     held.add('Space');tick(42);held.delete('Space')
+     assert.equal(rider.swimming,true)
+     assert.equal(rider.submerged,false)
+     tick(1,'KeyR')
+     assert.equal(rider.riding,true)
    }
    if(id==='veil'){
      inputs.z=1;tick(73);inputs.z=0;tick(1,'KeyF');tick(86)

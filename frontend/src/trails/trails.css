@@ -137,3 +137,14 @@
  .arc .arc-tools{gap:4px}
  .arc .arc-tools .map-toggle{right:0}
 }
+
+.arc .arc-tools .cursor-lock{width:auto;padding-inline:12px;border-radius:24px;font:650 12px var(--mono);white-space:nowrap}
+.arc .capture-hint{color:#d3e2eb;font-size:12px;letter-spacing:.015em;line-height:1.5}
+.arc .arc-menu>div:not(.capture-hint){max-width:680px}
+.arc.wildtide .arc-actions,.arc.airroute .arc-actions{justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:760px),(pointer:coarse){
+ .arc .capture-hint,.arc .arc-tools .cursor-lock{display:none}
+ .arc.wildtide .arc-actions,.arc.airroute .arc-actions{max-width:58%}
+ .arc.wildtide .arc-prompt{white-space:normal;width:max-content;max-width:87%;bottom:30%;line-height:1.45}
+}
+@media(max-height:490px){.arc.wildtide .arc-prompt{bottom:34%}.arc.wildtide .arc-actions{max-width:36%}}

@@ -144,6 +144,6 @@ export function nautilus(scene,map){
  return (s,t)=>{
    g.position.set(s.x,s.y+.1*sin(t*2),s.z)
    g.rotation.set(s.dy*.019,-s.face,s.lean,'YXZ')
-   rotors.forEach((o,i)=>o.rotation.z=t*(i?4:-4)+s.pace*.12)
+   rotors.forEach((o,i)=>o.rotation.z=(i?1:-1)*(s.rotor??t*4))
  }
 }

@@ -1,13 +1,14 @@
 import {hillside} from './places.js'
 import {flight,skyway} from './missions.js'
 import {trailPair} from '../trails/elements.js'
+import {integrate,propel,separate,boom} from './physics.js'
 import {detail} from '../trails/materials.js'
 import {grove,trail,mountain} from './models/grove.js'
 import {blossom} from './models/scenery.js'
 import {wanderer} from './models/rig.js'
 import {traveler} from './models/traveler.js'
 import * as T from 'three'
-import {part,batch,terrain,atmosphere,shadowDisc,weather,PI,floor,cos,sin,exp,max,min,abs,hypot,damp,clamp,random,smoothTurn} from './craft.js'
+import {part,batch,terrain,atmosphere,shadowDisc,weather,PI,floor,cos,sin,exp,max,min,abs,hypot,clamp,random,smoothTurn} from './craft.js'
 
 function land(x,z){
  const cliff=clamp((hypot(x,z)-188)/108,0,1)
@@ -147,11 +148,13 @@ export function valley(scene,map){
  const [tower,gate,porch]=scene.userData.places??[]
  for(const [x,z,s]of structures)if(s===1?!porch:!tower)shrine(add,x,z,s)
  hillside(scene,land,map)
+ const colliders=[],desired=new T.Vector3(),focus=new T.Vector3()
  for(let i=0;i<690;i++){
    const x=r()*416-208,z=r()*416-208,y=land(x,z)
    if(y<-5.5||abs(x-3*sin(z*.083))<6||hypot(x,z-12)<14||structures.some(([a,b])=>hypot(x-a,z-b)<10))continue
    if(x>0&&x<26&&z<11&&z>-52)continue
    const scale=1+r()*2.1
+   colliders.push([x,z,.34+.24*scale,y+scale*2.6])
    if(r()<.35){add('stone','#74817a',x,y-.4,z,scale,scale*.75,scale*.91,r()*6);continue}
    add('taper','#584030',x,y+scale,z,.24*scale,scale*3,.24*scale,0,r()*.21)
    if(r()<.47){
@@ -230,7 +233,7 @@ export function valley(scene,map){
  const updateGrass=blades(scene),actor=scene.userData.asset?wanderer(scene):traveler(scene),leaves=weather(scene,280,'#ffdbc4',38,14,.09,.85)
  const wisps=trailPair(scene,{length:24,color:'#ffe1a8',width:.086})
  const shade=shadowDisc(scene,map,2.3,1.6)
- const s={x:0,y:land(0,12),z:12,face:0,pace:0,vy:0,f:0}
+ const s={x:0,y:land(0,12),z:12,face:0,pace:0,vy:0,f:0,vx:0,vz:0,swimming:false,landing:0,grace:0}
  let grounded=true
  return {s,sky,radius:210,ground:land,dispose:()=>sun.shadow.dispose(),
   update(dt,input,cam,t){
@@ -251,26 +254,42 @@ export function valley(scene,map){
    shade.visible=true
    if(input.respawn)grounded=true
    const walking=min(1,hypot(input.x,input.z))
-   const gliding=input.action&&!grounded&&s.vy<0
-   s.pace=damp(s.pace,walking*(input.boost?16:9.2),8,dt)
-   if(walking>.08)s.face+=smoothTurn(s.face,input.yaw+Math.atan2(input.x,input.z))*min(1,dt*11)
-   s.x=clamp(x+sin(s.face)*s.pace*dt,-205,205)
-   s.z=clamp(z-cos(s.face)*s.pace*dt,-205,205)
-   for(const [a,b,k]of structures){
-    if(k>1&&hypot(s.x-a,s.z-b)<4.55*k){s.x=x;s.z=z}
-   }
-   const level=max(-6.15,land(s.x,s.z))
-   if(input.jump&&grounded){s.vy=11;grounded=false}
-   s.vy=max(gliding?-2.25:-28,s.vy-23*dt)
-   s.y+=s.vy*dt
-   if(s.y<=level||grounded){s.y=level;s.vy=0;grounded=true}
+   const gliding=input.action&&!grounded&&!s.swimming&&s.vy<0
+   integrate(dt,(h,j)=>{
+     const stride=s.swimming?(input.boost?6:3.6):input.boost?16:9.2
+     propel(s,input,input.yaw,stride,s.swimming?3.8:grounded?10:gliding?4:2.41,grounded?11:gliding?.68:2.73,h)
+     if(walking>.08)s.face+=smoothTurn(s.face,input.yaw+Math.atan2(input.x,input.z))*(1-exp(-12*h))
+     s.x=clamp(s.x+s.vx*h,-205,205);s.z=clamp(s.z+s.vz*h,-205,205)
+     for(const [a,b,k]of structures)if(k>1)separate(s,s,a,b,4.55*k)
+     for(const [a,b,k,top]of colliders)if(s.y<top&&abs(s.x-a)<k&&abs(s.z-b)<k)separate(s,s,a,b,k)
+     const ground=land(s.x,s.z)
+     if(grounded)s.grace=.107
+     else s.grace=max(0,s.grace-h)
+     if(!j&&input.jump&&s.grace>0){s.vy=11;grounded=false;s.grace=0}
+     if(s.y<-6.15){
+       const push=clamp((-6.15-s.y)/1.16,0,1.68)
+       s.vy+=h*(23*(push-1)-s.vy*push*4+.83*sin(t*3))
+     }else s.vy=max(gliding?-2.25:-28,s.vy-23*h)
+     s.y+=s.vy*h
+     if(s.y<=ground||grounded&&s.y-ground<.099&&s.vy<=0){
+       if(!grounded)s.landing=max(0,-s.vy-5)
+       s.y=ground;s.vy=0;grounded=true
+     }else grounded=false
+     s.landing*=exp(-9*h)
+     s.swimming=s.y< -6.82
+   })
+   const level=land(s.x,s.z)
+   s.pace=hypot(s.vx,s.vz)
    s.f+=dt*s.pace*1.27
+   shade.visible=!s.swimming
    wisps(s.x,s.y+2.3,s.z,s.face,2.75,.4,t,gliding?.52:0)
    actor(s,s.f,t,gliding);updateGrass(s,t);leaves(dt,s.x,s.y-1,s.z)
    shade.position.set(s.x,level+.08,s.z)
    sun.position.set(s.x+42,s.y+63,s.z-34);target.position.set(s.x,s.y,s.z)
    const d=cam.aspect<1?7.3:5.28,ca=cos(input.pitch),cx=s.x-d*sin(input.yaw)*ca,cz=s.z+d*cos(input.yaw)*ca
-   cam.position.set(cx,max(s.y+2.39+d*sin(input.pitch),land(cx,cz)+1.16),cz)
+   focus.set(s.x,s.y+1.61,s.z)
+   desired.set(cx,max(-5.7,s.y+2.39+d*sin(input.pitch)-min(.24,s.landing*.016)),cz)
+   boom(cam,focus,desired,land,.74)
    cam.lookAt(s.x+sin(input.yaw)*3,s.y+1.96,s.z-cos(input.yaw)*3)
   }}
 }

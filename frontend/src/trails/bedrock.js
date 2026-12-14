@@ -5,9 +5,11 @@ import {terrain} from '../worlds/craft.js'
 // Blend the face projections on steep terrain, where top-down UVs collapse.
 export function earth({models,scene},size,N,elevation,center=0){
  const air=size>3000
+ const clock=scene.userData.waveTime??{value:0}
  const mat=new T.MeshStandardMaterial({roughness:.94,vertexColors:true})
  mat.customProgramCacheKey=()=>air?'air-relief':'shore-relief'
  mat.onBeforeCompile=shader=>{
+   shader.uniforms.waterTime=clock
    const maps={grass:models.aerial_grass_rock,leaf:air?models.alpine:models.woodland,
      cliffs:models.basalt,sediment:models.beach,sandNR:models.beach_relief,
      rockNR:models.basalt_relief,soilNR:air?models.basalt_relief:models.woodland_relief}
@@ -15,6 +17,7 @@ export function earth({models,scene},size,N,elevation,center=0){
    shader.vertexShader='varying vec3 soil; varying vec3 tilt;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsoil=position;tilt=normal;')
    shader.fragmentShader=`
      varying vec3 soil,tilt;
+     uniform float waterTime;
      uniform sampler2D grass,leaf,cliffs,sediment,soilNR,sandNR,rockNR;
      const mat2 turn=mat2(.799,.601,-.601,.799);
      vec3 projectCliff(sampler2D tex,vec3 p,vec3 w){
@@ -46,6 +49,12 @@ export function earth({models,scene},size,N,elevation,center=0){
      sand*=mix(.4,1.,dry)*(.86+.65*broad.r);
      float shore=smoothstep(${air?'1.6,7.':'.76,2.1'},soil.y+${air?'2.6':'1.1'}*(patchiness-.5)+stone.r);
      diffuseColor.rgb*=mix(sand,land,shore);
+     if(soil.y<.0){
+       vec2 lens=soil.xz*1.73;
+       lens+=.81*sin(lens.yx+waterTime*.78)+.27*sin(2.68*lens.yx-waterTime*1.44);
+       float rays=pow(.5+.5*cos(lens.x+1.32*lens.y),13.)+.68*pow(.5+.5*sin(lens.y-lens.x*1.5),21.);
+       diffuseColor.rgb*=mix(vec3(1.),vec3(.32,1.13,1.22)*(1.21+.85*rays),smoothstep(.0,1.44,-soil.y));
+     }
      vec3 detail=mix(texture2D(sandNR,shoreUV).rgb,mix(texture2D(soilNR,grain).rgb,projectCliff(rockNR,rp,face),cliff),shore);
    `).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>

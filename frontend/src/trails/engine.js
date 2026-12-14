@@ -1,3 +1,4 @@
+import {mouseLook} from '../worlds/mouseLook.js'
 import {materialMap} from './materials.js'
 import {capture} from '../showcase/capture.js'
 import * as T from 'three'
@@ -82,25 +83,22 @@ export async function launch(canvas,id,language,signal,report){
  const sim=module.create(runtime)
  const look=finishing(renderer,scene,camera,id)
  try{if(localStorage.getItem('trails-quality')==='lite'){look.toggle(false);factor=1}}catch{ /* Optional. */ }
- let mapOpen=false,hover=false,mouse=null,edge=0
+ let mapOpen=false
  const progress=journal(id,()=>localStorage.getItem('map-1-'+id),v=>localStorage.setItem('map-1-'+id,v))
- function unlock(){
-   hover=false;mouse=null;edge=0
-   if(document.pointerLockElement===canvas)document.exitPointerLock()
- }
- function lock(){
-   if(!active||id==='airroute'||sim.hud().puzzle)return
-   if(hover||document.pointerLockElement===canvas){unlock();ping(l('已切换为拖动转向','Drag to look'));emit();return}
-   const fail=()=>{
-     if(!active||document.pointerLockElement===canvas)return
-     hover=true
-     ping(l('鼠标跟随已开启 · L 关闭','Mouse follow on · L to release'))
+ const cursor=mouseLook(canvas,{
+   allowed:()=>active&&!mapOpen&&!sim.hud().puzzle,
+   move:(dx,dy)=>{inputs.dx+=dx;inputs.dy+=dy},
+   escape:pause,
+   changed:()=>{
+     pointer=null;inputs.dx=inputs.dy=0
+     if(toast?.capture)toast=null
+     if(cursor.tracking&&active)toast={capture:true,msg:l('浏览器限制锁定 · 已启用跟随 · L 释放','Mouse follow · L releases the cursor'),until:clock+2.8,good:true}
      emit()
    }
-   try{
-     if(!canvas.requestPointerLock){fail();return}
-     canvas.requestPointerLock()?.catch(fail)
-   }catch{fail()}
+ })
+ function lock(){
+   if(!active||sim.hud().puzzle)return
+   cursor.toggle()
  }
  function chart(){
    if(mapOpen){mapOpen=false;run();return}
@@ -122,7 +120,7 @@ export async function launch(canvas,id,language,signal,report){
        else hud.bearing=angle
      }
    }
-   report({sensitivity,hdAvailable:look.supported,hd:look.enabled,chart,mapOpen,locked:hover||document.pointerLockElement===canvas,active,mode,played,muted,result,clock,best:record(),toast:toast?.until>clock?toast:null,...hud})
+   report({sensitivity,hdAvailable:look.supported,hd:look.enabled,chart,mapOpen,locked:cursor.locked(),tracking:cursor.tracking,active,mode,played,muted,result,clock,best:record(),toast:toast?.until>clock?toast:null,...hud})
  }
  function resize(){
    const w=canvas.clientWidth,h=canvas.clientHeight
@@ -137,7 +135,7 @@ export async function launch(canvas,id,language,signal,report){
  }
  function pause(){
    if(!active)return
-   active=false;unlock();clear();audio?.enable(false);sim.save?.();emit()
+   active=false;cursor.release();clear();audio?.enable(false);sim.save?.();emit()
  }
  function run(which){
    if(which!==undefined){
@@ -145,6 +143,7 @@ export async function launch(canvas,id,language,signal,report){
      clear();if(played||which!==0)sim.reset(which)
    }
    played=true;active=true;canvas.focus({preventScroll:true})
+   cursor.engage()
    old=performance.now();audio?.enable(!muted);refresh=true;emit()
  }
  function photo(){
@@ -167,7 +166,7 @@ export async function launch(canvas,id,language,signal,report){
    }
    if(name==='lock'){lock();return}
    if(name==='explore'){
-     run(freeMode(id));chart();return
+     mapOpen=true;run(freeMode(id));pause();return
    }
    if(name==='map'){chart();return}
    if(mapOpen&&['travel','pin','unpin'].includes(name)){
@@ -194,6 +193,7 @@ export async function launch(canvas,id,language,signal,report){
    if(name==='down'){keys.add(arg);taps.add(arg)}
    if(name==='up')keys.delete(arg)
    if(name==='tap')taps.add(arg)
+   if((arg==='KeyF'||typeof arg==='string'&&arg.startsWith('Digit'))&&sim.hud().puzzle)requestAnimationFrame(()=>{if(active&&!sim.hud().puzzle)cursor.engage()})
  }
  function loop(now){
    const real=clamp((now-old)*.001,0,.12);old=now
@@ -212,10 +212,12 @@ export async function launch(canvas,id,language,signal,report){
      const axis=(a,b,c,d)=>Number(held(a)||held(b))-Number(held(c)||held(d))
      inputs.x=clamp(inputs.ax+axis('KeyD','ArrowRight','KeyA','ArrowLeft'),-1,1)
      inputs.z=clamp(inputs.az+axis('KeyW','ArrowUp','KeyS','ArrowDown'),-1,1)
-     if(hover)inputs.dx+=edge*dt*350
      inputs.dx*=sensitivity;inputs.dy*=sensitivity
      if(id==='veil'||id==='wildtide'){
-       if(taps.has('Mouse0')&&!inputs.pick&&!sim.hud().puzzle)taps.add('KeyF')
+       if(taps.has('Mouse0')&&!inputs.pick&&!sim.hud().puzzle){
+         if(id==='wildtide'&&!sim.position().riding||id==='veil'&&!mode)inputs.pick={x:0,y:0}
+         else taps.add('KeyF')
+       }
      }
      if(id==='veil')runtime.waypoint=atlas[id].sites[progress.state(sim.position()).selected]
      sim.step(dt,clock,active)
@@ -225,7 +227,7 @@ export async function launch(canvas,id,language,signal,report){
          const [, ,a,b]=atlas[id].sites[n]
          ping(l('已抵达 · '+a,'Discovered · '+b))
        }
-       if((hover||document.pointerLockElement===canvas)&&sim.hud().puzzle)unlock()
+       if((cursor.locked()||cursor.tracking)&&sim.hud().puzzle)cursor.release()
      }
      look.draw()
      inputs.dx=inputs.dy=0;inputs.pick=null;taps.clear();refresh=false
@@ -256,16 +258,8 @@ export async function launch(canvas,id,language,signal,report){
    pointer={x:e.clientX,y:e.clientY,id:e.pointerId,d:0}
  }
  function drag(e){
-   if(active&&document.pointerLockElement===canvas){inputs.dx+=e.movementX;inputs.dy+=e.movementY;return}
-   if(active&&hover&&e.pointerType==='mouse'){
-     const r=canvas.getBoundingClientRect()
-     if(mouse){
-       inputs.dx+=e.clientX-mouse.x
-       inputs.dy+=e.clientY-mouse.y
-     }
-     mouse={x:e.clientX,y:e.clientY}
-     edge=clamp((e.clientX-r.right+40)/40,0,1)-clamp((r.left+40-e.clientX)/40,0,1)
-     if(pointer)pointer.d+=Math.abs(e.movementX)+Math.abs(e.movementY)
+   if(cursor.locked()||cursor.tracking&&e.pointerType==='mouse'){
+     if(pointer?.id===e.pointerId)pointer.d+=Math.abs(e.movementX)+Math.abs(e.movementY)
      return
    }
    if(pointer?.id!==e.pointerId)return
@@ -278,7 +272,7 @@ export async function launch(canvas,id,language,signal,report){
    if(pointer?.id!==e.pointerId)return
    if(e.type==='pointerup'&&pointer.d<(e.pointerType==='touch'?12:5)&&active){
      taps.add(e.button===2?'Mouse2':'Mouse0')
-     if((id==='loam'||(id==='wildtide'||id==='veil'&&!mode)&&e.button!==2)&&!hover){
+     if(!cursor.tracking&&(id==='loam'||(id==='wildtide'||id==='veil'&&!mode)&&e.button!==2)){
        const r=canvas.getBoundingClientRect()
        inputs.pick={touch:e.pointerType==='touch',x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height}
      }
@@ -288,12 +282,12 @@ export async function launch(canvas,id,language,signal,report){
  const observers=new ResizeObserver(resize);observers.observe(canvas)
  const vis=new IntersectionObserver(([e])=>{if(!e.isIntersecting)pause()})
  vis.observe(canvas)
- const listeners=[[document,'pointerlockchange',emit],[canvas,'pointerleave',()=>{edge=0;mouse=null}],[window,'keydown',down],[window,'keyup',e=>keys.delete(e.code)],[window,'blur',pause],[window,'pagehide',pause],[document,'visibilitychange',pause],[canvas,'pointerdown',press],[canvas,'pointermove',drag],[canvas,'pointerup',release],[canvas,'lostpointercapture',release],[canvas,'contextmenu',e=>e.preventDefault()],[canvas,'webglcontextlost',pause]]
+ const listeners=[[window,'keydown',down],[window,'keyup',e=>keys.delete(e.code)],[window,'blur',pause],[window,'pagehide',pause],[document,'visibilitychange',pause],[canvas,'pointerdown',press],[canvas,'pointermove',drag],[canvas,'pointerup',release],[canvas,'lostpointercapture',release],[canvas,'contextmenu',e=>e.preventDefault()],[canvas,'webglcontextlost',pause]]
  listeners.forEach(([el,k,f])=>el.addEventListener(k,f))
  resize();sim.reset(0);sim.step(0,0,false);emit()
  old=performance.now();frame=requestAnimationFrame(loop)
  return {command,dispose(){
-   unlock();cancelAnimationFrame(frame);observers.disconnect();vis.disconnect();audio?.close()
+   cursor.dispose();cancelAnimationFrame(frame);observers.disconnect();vis.disconnect();audio?.close()
    listeners.forEach(([el,k,f])=>el.removeEventListener(k,f))
    if(played)sim.save?.()
    look.dispose();sim.dispose?.();dropScene(scene);fog.dispose()

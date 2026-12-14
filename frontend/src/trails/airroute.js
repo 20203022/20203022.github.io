@@ -33,7 +33,7 @@ export function elevation(x,z){
 export function departure(final){
  return {x:0,z:final?-2230:288,y:final?127:ground,heading:0,roll:0,pitch:final?-.081:0,
    throttle:final?.32:0,air:!!final,guide:true,velocity:final?45:0,vs:final?-3:0,
-   index:final?4:0,hits:0,distance:0,started:!!final,landed:false,status:'active',impact:0,warning:'',cockpit:false}
+   index:final?4:0,hits:0,distance:0,started:!!final,landed:false,status:'active',impact:0,warning:'',cockpit:false,follow:true}
 }
 export function fly(s,i,dt){
  if(!dt||s.status!=='active')return
@@ -53,12 +53,19 @@ export function fly(s,i,dt){
  if(abs(forward)>.04)s.throttle=clamp(s.throttle+dt*forward*.65,0,1)
  else if(s.guide)s.throttle=damp(s.throttle,autoPower,2,dt)
  if(s.landed&&i.brake)s.throttle=0
- const accel=s.throttle*9.42-s.velocity*.102-(s.air?1.42+max(0,s.pitch)*11:1.09)-(i.brake&&!s.air?16:0)
+ s.rpm=damp(s.rpm??s.throttle,s.throttle,4.2,dt)
+ const induced=s.air?1.39+max(0,s.pitch)*10.5+1.53*sin(s.roll)**2:1.09
+ const drag=.045*s.velocity+.00094*s.velocity**2
+ const accel=s.rpm*9.42-drag-induced-(i.brake&&!s.air?16:0)
  s.velocity=clamp(s.velocity+accel*dt,0,95)
  const aim=atan2(target[0]-s.x,final?max(79,s.z-target[1]):s.z-target[1])
  const error=atan2(sin(aim-s.heading),cos(aim-s.heading))
  s.roll=damp(s.roll,s.air?auto?clamp(error*1.73,-.565,.565):i.x*.95:0,2.26,dt)
- s.heading+=dt*(s.air?sin(s.roll)*.563+i.rudder*.25:clamp(s.velocity/9,0,1)*(i.rudder*.38+i.x*.54-(auto?s.heading*.84:0)))
+ // Coordinated turns use bank angle and true speed. Guidance adds a
+ // heading servo to line up with the short island approaches.
+ const turnRate=9.81*Math.tan(s.roll)/max(s.velocity,21)
+ const yaw=turnRate+(auto?sin(s.roll)*.35:0)+i.rudder*.25
+ s.heading+=dt*(s.air?yaw:clamp(s.velocity/9,0,1)*(i.rudder*.38+i.x*.54-(auto?s.heading*.84:0)))
  s.heading=atan2(sin(s.heading),cos(s.heading))
  let goal=target[2]
  if(final&&along<1200)goal=ground+max(0,(along-265)*.095)
@@ -69,10 +76,12 @@ export function fly(s,i,dt){
  if(!s.air&&!s.landed&&lift&&s.pitch>.079)s.air=true
  s.warning=''
  if(s.air){
-   const sink=max(0,30-s.velocity)*1.24
+   const load=1/max(.49,cos(s.roll))
+   const stall=27*Math.sqrt(load)
+   const sink=max(0,stall+3-s.velocity)*1.24+(load-1)*2.36
    s.vs=damp(s.vs,s.velocity*sin(s.pitch)-sink-.21*abs(s.roll),3.4,dt)
    s.y+=s.vs*dt
-   if(s.velocity<27)s.warning='stall'
+   if(s.velocity<stall)s.warning='stall'
  }
  s.x+=s.velocity*sin(s.heading)*dt
  s.z-=s.velocity*cos(s.heading)*dt
@@ -223,11 +232,21 @@ export function create(ctx){
    plane.position.set(s.x,s.y+.37,s.z)
    plane.rotation.set(-s.pitch,PI-s.heading,-s.roll,'YXZ')
    spin(s,dt);instruments(s,t,plan);streaks(s,t)
+   if(i.dx||i.dy)s.lastLook=t
+   if(t-(s.lastLook??t)>1.9&&s.follow){
+     s.pan=damp(s.pan||0,0,4.2,dt)
+     s.tilt=damp(s.tilt||0,0,4.2,dt)
+   }
    if(!s.cockpit){
      s.pan=clamp((s.pan??0)+i.dx*.0049,-PI,PI)
      s.tilt=clamp((s.tilt??0)+i.dy*.003,-.136,.79)
    }
    if(i.tap('KeyR'))s.pan=s.tilt=0
+   if(i.tap('KeyT')){
+     s.follow=!s.follow
+     if(s.follow){s.pan=s.tilt=0}
+     ping(s.follow?l('已锁定航向','Chase camera'):l('自由环视','Free orbit'))
+   }
    s.orbit=damp(s.orbit??0,s.pan??0,i.dx?21:10,dt)
    s.elevation=damp(s.elevation??0,s.tilt??0,i.dy?21:10,dt)
    s.bankView=damp(s.bankView??0,s.roll,8.7,dt)
@@ -278,7 +297,7 @@ export function create(ctx){
     flight:{final:s.air&&s.index>=plan.length-1&&s.z>tz&&s.z-tz<1450,
      off:s.x-tx,above:s.y-ground-Math.max(0,(s.z-tz-265)*.095),bank:s.roll,pitch:s.pitch,hdg:(Math.round(s.heading*180/PI)%360+360)%360,vs:s.vs.toFixed(1)},
     prompt:s.warning?l('空速过低','LOW SPEED'):s.landed?l('空格 · 刹车','Space · Brake'):null,
-    controls:[...(!s.cockpit&&(Math.abs(s.pan??0)>.06||Math.abs(s.tilt??0)>.04)?[['KeyR',l('回正','Center')]]:[]),...(s.plan?[['ShiftLeft','×6']]:[]),['KeyW',l('油门+','PWR+')],['KeyS',l('油门−','PWR−')],['Space',l('刹车','Brake')],['KeyV',l('视角','View')],['KeyF',l('辅助','Assist')]]
+    controls:[...(!s.cockpit?[['KeyT',s.follow?l('跟机','Chase'):l('环视','Orbit')]]:[]),...(!s.cockpit&&(Math.abs(s.pan??0)>.06||Math.abs(s.tilt??0)>.04)?[['KeyR',l('回正','Center')]]:[]),...(s.plan?[['ShiftLeft','×6']]:[]),['KeyW',l('油门+','PWR+')],['KeyS',l('油门−','PWR−')],['Space',l('刹车','Brake')],['KeyV',l('视角','View')],['KeyF',l('辅助','Assist')]]
    }
  }}
 }

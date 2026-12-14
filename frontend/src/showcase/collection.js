@@ -2,7 +2,7 @@
 export const media={
  loam:['game','体素沙盒','Voxel sandbox','11 个地标','11 landmarks',['风灯村','Lantern village'],['极光灯塔','Polar beacon'],['红岩堡垒','Mesa fortress']],
  veil:['game','都市冒险','City adventure','双结局','2 endings',['雨夜市场','Night market'],['巡查无人机','Patrol drone'],['玻璃剧场','Glass theatre']],
- wildtide:['game','岛屿生存','Island survival','9 座岛屿','9 islands',['营火湾','Camp cove'],['骑乘三角龙','Triceratops ride'],['白骨海角','Fossil point']],
+ wildtide:['game','岛屿生存','Island survival','9 座岛屿','9 islands',['营火湾','Camp cove'],['骑乘三角龙','Triceratops ride'],['白骨海角','Fossil point'],['潜水采珠','Pearl dive']],
  airroute:['game','模拟飞行','Flight simulation','8 座机场','8 airports',['海峡进近','Strait approach'],['座舱仪表','Cockpit view'],['远洋机场','Pacific airfield']],
  china:['film','风光短片','Landscape film','00:48','00:48'],
  valley:['game','山谷滑翔','Gliding','15 道风环','15 rings',['御风穿云','Cloud run'],['行者 · 正面','Traveler · front'],['披风纹样','Embroidered cape']],

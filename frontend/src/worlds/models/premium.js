@@ -58,7 +58,7 @@ export function grandTourer(scene,map){
   const zAxis=new T.Vector3(0,0,1)
   const under=glow(g,map,'#ef0b47',0,.18,1.97,2.55,.38,.34)
   return (s,i,dt)=>{
-    g.position.set(s.x,0,s.z);g.rotation.set(.003*Math.sin(s.pace*.25),-s.face,-s.steer*.018,'YXZ')
+    g.position.set(s.x,0,s.z);g.rotation.set((s.pitch||0)+.003*Math.sin(s.pace*.25),-s.face,-(s.roll||s.steer*.018),'YXZ')
     for(const w of wheels){
       w.hub.rotation.x+=s.pace*dt/.39
       if(w.front)w.joint.quaternion.setFromAxisAngle(zAxis,-s.steer*.39).multiply(w.base)

@@ -188,13 +188,13 @@ function makeScene(canvas){
   scene.fog.color.copy(sky)
   uniforms.time.value=t;uniforms.travel.value=d
   plane.position.set(x,y+sin(t*3)*.075,0)
-  plane.rotation.set(vy*.019,-vx*.017,-vx*.042,'YXZ')
-  blades.rotation.z=t*(s.boost?51:33)
+  plane.rotation.set(vy*.011+s.pitch*.49,-vx*.017,s.bank-vx*.005,'YXZ')
+  blades.rotation.z=s.rotor
   wakes(s);mill(t)
   shade.position.set(x-y*.15,.1,2)
   camera.position.set(x*.92,y*.89+5.6,camera.aspect<1?16:12.7)
   camera.lookAt(target.set(x*.86,y*.79+.62,-19))
-  camera.rotateZ(-vx*.006)
+  camera.rotateZ(s.bank*.18)
   dome.position.copy(camera.position)
   rings.forEach((ring,i)=>{
     const dist=course[i].distance-d
@@ -266,18 +266,24 @@ function software(canvas){
 }
 
 export function newFlight(){
- return {phase:'ready',t:0,d:0,x:0,y:11,vx:0,vy:0,next:0,score:0,combo:0,hits:0,boost:false,notice:'',ttl:0}
+ return {phase:'ready',t:0,d:0,x:0,y:11,vx:0,vy:0,thrust:26,rotor:0,bank:0,pitch:0,next:0,score:0,combo:0,hits:0,boost:false,notice:'',ttl:0}
 }
 
 export function simulate(s,dt,control){
  const steer=clamp(control.x,-1,1),rise=clamp(control.y,-1,1)
  const drag=1-Math.exp(-dt*6)
+ s.thrust+=((control.boost?41:26)-s.thrust)*(1-Math.exp(-dt*3.6))
+ s.rotor+=dt*s.thrust*1.28
+ s.bank+=(-steer*.54-s.bank)*(1-Math.exp(-dt*4.7))
+ s.pitch+=(rise*.224-s.pitch)*(1-Math.exp(-dt*5.2))
  s.vx+=(steer*15-s.vx)*drag;s.vy+=(rise*11-s.vy)*drag
  s.x=clamp(s.x+s.vx*dt,-19,19)
  s.y=clamp(s.y+s.vy*dt,2,21)
  s.t+=dt;s.ttl=max(0,s.ttl-dt)
  s.boost=control.boost
- s.d+=dt*(control.boost?41:26)
+ if(Math.abs(s.x)>=19&&s.vx*s.x>0)s.vx*=-.16
+ if(s.y<=2&&s.vy<0||s.y>=21&&s.vy>0)s.vy*=-.2
+ s.d+=dt*s.thrust
  const gate=course[s.next]
  if(!gate||s.d<gate.distance)return
  const miss=hypot(s.x-gate.x,s.y-gate.y)

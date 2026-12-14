@@ -8,7 +8,8 @@ import {wetStreet,facades} from './street.js'
 import {shadowDisc} from '../worlds/craft.js'
 import {group,glow,batch,part,random,clamp,atmosphere,weather,sin,PI} from '../worlds/craft.js'
 import {texture,standard,line,join,light,block} from '../worlds/models/tools.js'
-import {aim,look,walk,place,heading,beacon,sign} from './nature.js'
+import {velocity,integrate,propel,separate} from '../worlds/physics.js'
+import {aim,look,place,heading,beacon,sign} from './nature.js'
 
 const {hypot,abs,max}=Math
 export const relays=[[-2,-12],[37,-35],[-32,-40]]
@@ -193,13 +194,13 @@ export function create(ctx){
  const pulse=part(scene,'ring','#47feff',0,.16,0,1,1,2,true)
  pulse.rotation.x=PI/2
  const action={order:null}
- let station,grid,remaining
+ let station,grid,remaining,motion,slideUntil,readyAt,remainingSlide
  let s,p,done,roam,remain,cooldown,peace,focus,nearest,speed,hurt
  function reset(m){
    s={x:0,y:0,z:13,yaw:0,pitch:.096};p=null;done=[];roam=!!m
    station=0;grid=new Set()
    try{for(const n of JSON.parse(localStorage.getItem('veil-stations')||'[]'))if(atlas.veil.sites[n]&&n>0)grid.add(n)}catch{ /* optional */ }
-   action.order=null;remaining=0
+   action.order=null;remaining=0;motion=velocity();slideUntil=readyAt=remainingSlide=0
    remain=155;cooldown=peace=0;focus=0;nearest=0;speed=0;hurt=0
  }
  function step(dt,t,active){
@@ -235,10 +236,32 @@ export function create(ctx){
      }
      const input=approach(s,action,i,dt)
      aim(s,input,dt)
-     speed=walk(s,input,dt,(i.has('ShiftLeft')||i.has('ShiftRight'))?(roam?21:9.5):5.65,(x,z)=>{
-       if(!passable(x,z))return false
-       return !targets.some(o=>hypot(o.x-x,o.z-z)<.66)
+     if(i.tap('KeyC')&&t>=readyAt){
+       slideUntil=t+.62;readyAt=t+2.46
+       action.order=null
+       motion.vx=sin(s.yaw)*12.6;motion.vz=-Math.cos(s.yaw)*12.6
+     }
+     remainingSlide=Math.ceil(max(0,readyAt-t))
+     const sliding=slideUntil>t
+     const pace=(i.has('ShiftLeft')||i.has('ShiftRight'))?(roam?15.5:9.5):5.65
+     integrate(dt,h=>{
+       if(sliding)propel(motion,{x:0,z:0},s.yaw,0,0,1.32,h)
+       else propel(motion,input,s.yaw,pace,14.6,17,h)
+       const x=s.x+h*motion.vx,z=s.z+h*motion.vz
+       if(passable(x,s.z))s.x=x
+       else motion.vx=0
+       if(passable(s.x,z))s.z=z
+       else motion.vz=0
+       for(const obj of targets)separate(s,motion,obj.x,obj.z,.74)
+       if(abs(s.x)<6.45){
+         const side=s.x<0?-1:1
+         const nearestPost=Math.round((s.z-2)/24)
+         if(abs(nearestPost)<=3)separate(s,motion,side*5.54,2+24*nearestPost,.48)
+       }
+       s.y+=((sliding?-.81:0)-s.y)*(1-Math.exp(-h*12))
+       motion.travel+=hypot(motion.vx,motion.vz)*h
      })
+     speed=hypot(motion.vx,motion.vz)
      const post=closest('veil',s.x,s.z)
      station=post.d<6.3?post.index:0
      if(roam&&active&&i.tap('KeyF')){
@@ -273,21 +296,24 @@ export function create(ctx){
      dr.rotation.z=.11*sin(j*.74+t*1.6)
      dr.rotation.x=.074*Math.cos(j+t*1.7)+.081*(altitude-dr.position.y)
      dr.rotation.y=Math.atan2(s.x-x,s.z-z);lamp.position.copy(dr.position);lamp.position.y+=.42
-     if(active&&!roam&&!p&&t>=peace&&t>=hurt&&hypot(s.x-x,s.z-z)<3.22){
+     if(active&&!roam&&!p&&t>=slideUntil&&t>=peace&&t>=hurt&&hypot(s.x-x,s.z-z)<3.22){
        hurt=t+3.8;remain-=8;ping(l('暴露 · 减 8 秒','Spotted · −8 s'),false)
      }
    })
    remaining=Math.ceil(Math.max(0,cooldown-t))
    pulse.visible=cooldown-t>6.9;pulse.scale.setScalar(.6+(8+t-cooldown)*12);pulse.position.set(s.x,.16,s.z)
    pink.position.set(s.x+3,3,s.z-4);cyan.position.set(s.x-4,4,s.z-2)
-   look(camera,s,1.66+sin(t*10)*speed*.004)
+   look(camera,s,1.66+sin(motion.travel*2.1)*speed*.003)
+   camera.rotation.z=.064*s.y-.024*i.x
+   camera.fov+=((t<slideUntil?76:64+max(0,speed-6)*.36)-camera.fov)*(1-Math.exp(-dt*8))
+   camera.updateProjectionMatrix()
    const waypoint=ctx.waypoint??(!roam?[targets[focus].x,targets[focus].z]:null)
    trace(s,t,active&&!p?waypoint:null)
    skylineUpdate(s,t);city.update(s,t,dt)
  }
  function travel([x,z]){
    Object.assign(s,{x,z:z+22,yaw:0,pitch:.19})
-   nearest=14;station=0;p=null
+   nearest=14;station=0;p=null;motion=velocity();action.order=null;s.y=0;slideUntil=0
  }
  return {reset,step,position:()=>s,travel,dispose:city.dispose,speed:()=>speed,hud(){
    const target=targets[focus]
@@ -297,7 +323,7 @@ export function create(ctx){
      stats:roam?[]:[[l('末班车','Train'),Math.max(0,Math.ceil(remain))+' s',remain/155],['EMP',Math.ceil(max(0,cooldown-ctx.time))+' s',clamp(1-(cooldown-ctx.time)/8,0,1)]],
      prompt:action.order?l('正在靠近 · 移动可取消','Approaching · Move to cancel'):roam&&station&&!p?(grid.has(station)?l('本站已接通','Online'):l('F · 接通本站','F · Link station')):!roam&&!p&&nearest<3.9?l('F · ','F · ')+(focus<3?l('接通信号','Link'):focus===3?l('归还密信','Return'):l('公开录音','Broadcast')):null,
      puzzle:p?{...p,flash:p.reveal&&p.t>.34&&(p.t-.34)%.65<.48?p.code[Math.floor((p.t-.34)/.65)]:-1}:null,
-     controls:[['KeyF',l('交互','Use')],['Space',remaining?l('冷却 ','Wait ')+remaining+'s':l('脉冲','Pulse')],['ShiftLeft',l('冲刺','Dash')]],reticle:true
+     controls:[['KeyF',l('交互','Use')],['KeyC',remainingSlide?l('滑铲 ','Slide ')+remainingSlide+'s':l('滑铲','Slide')],['Space',remaining?l('冷却 ','Wait ')+remaining+'s':l('脉冲','Pulse')],['ShiftLeft',l('冲刺','Dash')]],reticle:true
    }
  }}
 }

@@ -129,7 +129,7 @@ export default function Landscape({study=false,pace=1}){
     const el=canvas.current,ctx=el.getContext('2d')
     if(!ctx)return
     let w,h,id,visible=true,last=0
-    const mouse={x:0,y:0},target={x:0,y:0}
+    const mouse={x:0,y:0},target={x:0,y:0},inertia={x:0,y:0}
     const draw=()=>paint(ctx,w,h,mode,theme==='dark',time.current,mouse,study)
     const resize=()=>{
       const dpr=Math.min(2,window.devicePixelRatio||1)
@@ -140,14 +140,20 @@ export default function Landscape({study=false,pace=1}){
     }
     const move=e=>{
       const box=el.getBoundingClientRect()
-      target.x=(e.clientX-box.left)/w-.5
-      target.y=(e.clientY-box.top)/h-.5
+      const x=(e.clientX-box.left)/w-.5,y=(e.clientY-box.top)/h-.5
+      const active=Math.abs(x)<=.5&&Math.abs(y)<=.5
+      target.x=active?x:0;target.y=active?y:0
     }
     const frame=now=>{
       if(!visible||paused||document.hidden)return
       if(now-last>39){
-        time.current+=pace*Math.min((now-last)/1000,.07);last=now
-        mouse.x+=(target.x-mouse.x)*.07;mouse.y+=(target.y-mouse.y)*.07
+        const dt=Math.min((now-last)/1000,.07)
+        time.current+=pace*dt;last=now
+        for(const axis of ['x','y']){
+          inertia[axis]+=(target[axis]-mouse[axis])*dt*66
+          inertia[axis]*=Math.exp(-10*dt)
+          mouse[axis]+=inertia[axis]*dt
+        }
         draw()
       }
       id=requestAnimationFrame(frame)

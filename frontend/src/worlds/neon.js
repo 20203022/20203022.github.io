@@ -94,7 +94,7 @@ export function neon(scene,map){
  const jets=trailPair(scene,{length:17,width:.17,color:'#ff456d',water:true})
  facades(scene,scene.userData.materials?.cement)
  const rain=weather(scene,1200,'#aaebff',35,19,.051,19)
- const s={x:0,z:27,y:0,face:0,steer:0,pace:0,heading:0}
+ const s={x:0,z:27,y:0,face:0,steer:0,pace:0,heading:0,shock:0,slip:0,pitch:0,roll:0}
  return {sky,s,radius:204,ground:()=>0,dispose:()=>street.dispose(),update(dt,i,cam,t){
    drive(s,i,dt)
    street.material.uniforms.clock.value=t
@@ -112,8 +112,9 @@ export function neon(scene,map){
    jets(s.x,.153,s.z,s.face,.88,2.19,t,Math.abs(s.pace)*.014*(i.action?1.9:i.boost?1.39:.52))
    ambient.position.set(s.x,4,s.z)
    const d=cam.aspect<1?10:7.13
-   cam.position.set(s.x-d*sin(i.yaw),3.2+i.pitch*4,s.z+d*cos(i.yaw))
+   cam.position.set(s.x-d*sin(i.yaw),3.2+i.pitch*4+s.shock*.18*sin(t*39)+s.pitch*1.41,s.z+d*cos(i.yaw))
    cam.lookAt(s.x+sin(i.yaw)*5,1.2,s.z-cos(i.yaw)*5)
+   cam.rotateZ(-s.roll*.52)
    for(const child of scene.children)if(child.isSprite)child.material.opacity=.39+.21*sin(t*3+child.position.x)
  }}
 }

@@ -10,7 +10,7 @@ export function resetHerd(animals,land){
    const yaw=d.kind==='pet'?-1.01:d.kind==='fast'?Math.PI:d.rest
    d.pet.position.set(d.x,land(d.x,d.z),d.z)
    d.pet.rotation.set(0,yaw,0,'YXZ')
-   d.feed=0;d.state='rest';d.next=0;d.path=d.rest
+   d.feed=0;d.swim=0;d.state='rest';d.next=0;d.path=d.rest
    resetStride(d)
  }
 }
@@ -65,7 +65,7 @@ export function herd({animals,friend,player,land,rest,observer,time:t,dt,distanc
    }else if(d.kind==='fast'){
      // Slow down before biting and disengage after contact, rather than
      // running straight through the player and spinning on the spot.
-     const hunt=!observer&&!rest&&!player.sailing&&range<(d.state==='chase'?21:16)
+     const hunt=!observer&&!rest&&!player.sailing&&!player.swimming&&range<(d.state==='chase'?21:16)
      if(d.next>t){
        d.state='recover';nod=-.22
        steer(d,d.x,d.z,2.2,3.5,dt,land)
@@ -91,8 +91,22 @@ export function herd({animals,friend,player,land,rest,observer,time:t,dt,distanc
      nod=.53*T.MathUtils.smoothstep(sin(.313*t+d.rest),.46,.97)
      attention=range<11?gaze:.28*sin(t*.42+d.rest)
    }
-   stride(d,land,t,dt,nod,attention,range<24?onStep:null)
-   d.shade(p,o.rotation.y)
+   const immersed=d.kind==='pet'&&land(p.x,p.z)<-1.04
+   const seabed=(x,z)=>max(-2.2,land(x,z))
+   stride(d,immersed?seabed:land,t,dt,nod,attention,range<24&&!immersed?onStep:null)
+   d.swim=damp(d.swim,immersed?T.MathUtils.smoothstep(-land(p.x,p.z),1.04,2.2):0,6,dt)
+   if(d.swim>.01){
+     const beat=t*3.7+d.rest
+     o.position.y+=.096*sin(beat)*d.swim
+     for(const leg of d.rig.legs){
+       const phase=beat+leg.side*Math.PI/2+(leg.front?Math.PI:0)
+       leg.hip.rotation.x+=.44*sin(phase)*d.swim
+       leg.knee.rotation.x+=.46*cos(phase)*d.swim
+     }
+     d.rig.neck.rotation.x-=.134*d.swim
+   }
+   if(immersed)d.shade.hide()
+   else d.shade(p,o.rotation.y)
  }
 }
 

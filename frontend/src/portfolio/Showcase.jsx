@@ -4,6 +4,7 @@ import { useLanguage } from '../context/useLanguage'
 import { projects, notes, email, profile } from './content'
 import Icon from './Icon'
 import Landscape from './Landscape'
+import '../showcase/cards.css'
 
 const Grid = lazy(()=>import('./Lab').then(m=>({default:m.LabGrid})))
 
@@ -12,6 +13,11 @@ export function Heading({code, title, href, more}) {
     {href && <Link className="more" to={href}>{more}<Icon name="arrow" size={17}/></Link>}</div>
 }
 export function ProjectArt({id}){
+  const cover={skymail:'skymail.svg',pelican:'pelican.svg',tone:'tone.webp'}[id]
+  if(cover)return <div className={'work-art feature-cover '+id}>
+    <img alt="" src={'/showcase/'+cover} loading="lazy"/>
+    <span className="feature-go"><Icon name={id==='skymail'?'arrow':'play'} size={17}/></span>
+  </div>
   return id==='particles'
     ? <div aria-hidden="true" className="work-art wave-cover">
       <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice">
@@ -25,10 +31,10 @@ export function ProjectArt({id}){
     </div>
     : <div className="work-art studio" aria-hidden="true"><div className="orbit-art">{Array.from({length:40},(_,i)=><i key={i} style={{'--i':i}}/>)}</div><b>YF<span>.</span></b><small>PORTFOLIO / LAB</small></div>
 }
-export function ProjectGrid(){
+export function ProjectGrid({featured=false}){
   const {lang}=useLanguage(),n=lang==='zh'?0:1
-  return <div className="works">{projects.map(p=><Link to={'/projects/'+p.id+'/'} key={p.id} className="work">
-    <ProjectArt id={p.id}/><div className="work-info"><div><h3>{p.title[n]}</h3><Icon name="external"/></div>
+  return <div className="works new-works">{projects.filter(p=>!featured||p.hint).map(p=><Link to={'/projects/'+p.id+'/'} key={p.id} className="work">
+    <ProjectArt id={p.id}/><div className="work-info">{p.hint&&<small className="eyeline">{p.type[n]}</small>}<div><h3>{p.title[n]}</h3><Icon name="external"/></div>
     <p>{p.summary[n]}</p><div className="chips">{p.tags.map(t=><span key={t}>{t}</span>)}</div></div>
   </Link>)}</div>
 }
@@ -57,14 +63,14 @@ export default function Showcase(){
           <p className="role">{zh?'全栈开发工程师':'Full-stack developer'}<span>/</span>{zh?'Vibe Coding 爱好者':'Vibe coding enthusiast'}</p>
           <p className="blurb">{zh?'用 React 和 Spring Boot 构建 Web 应用，在这里分享我的作品和 AI 辅助开发实践。':'I build web apps with React and Spring Boot. Here you’ll find my projects and notes on coding with AI.'}</p>
           <div className="actions">
-            <Link className="button primary" to="/lab/">{zh?'体验交互作品':'Try the demos'}<Icon name="arrow" size={18}/></Link>
+            <Link className="button primary" to="/projects/">{zh?'体验交互作品':'Try the demos'}<Icon name="arrow" size={18}/></Link>
             <a className="button secondary" href={profile} target="_blank" rel="noreferrer"><Icon name="github" size={18}/>GitHub<Icon name="external" size={14}/></a>
           </div>
         </div>
         <a className="scroll-hint" href="#work"><Icon name="down" size={16}/>{zh?'向下探索':'Scroll to explore'}</a>
       </div>
     </section>
-    <section id="work" className="wrap section"><Heading title={zh?'精选项目':'Selected work'} code="01 / SELECTED WORK" more={zh?'所有项目':'All projects'} href="/projects/"/><ProjectGrid/></section>
+    <section id="work" className="wrap section"><Heading title={zh?'精选项目':'Selected work'} code="01 / SELECTED WORK" more={zh?'所有项目':'All projects'} href="/projects/"/><ProjectGrid featured/></section>
     <Suspense fallback={null}><Grid/></Suspense>
     <section className="wrap section"><Heading title={zh?'技术随笔':'Writing'} code="03 / WRITING" more={zh?'所有文章':'All articles'} href="/blog/"/><ArticleRows items={notes.slice(0,3)}/></section>
     <ContactBand/>

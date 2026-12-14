@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../context/useLanguage'
 import { ArticleRows, ContactBand, ProjectArt, ProjectGrid } from './Showcase'
 import { email, projects, notes, filterNotes, profile } from './content'
 import Icon from './Icon'
+
+const Studio=lazy(()=>import('../showcase/Studio'))
 
 export function Page({title, code, children, subtitle}) {
   return <div className="wrap inner"><div className="page-title"><small className="eyeline">{code}</small>
@@ -22,6 +24,7 @@ export function Project(){
   const {id}=useParams(),{lang}=useLanguage(),zh=lang==='zh',n=zh?0:1
   const p=projects.find(a=>a.id===id)
   if(!p)return <Missing/>
+  if(p.hint)return <Suspense fallback={<div className="wrap inner">…</div>}><Studio key={id} project={p}/></Suspense>
   return <article className="wrap inner project-page">
     <Link className="more" to="/projects/"><Icon name="left" size={16}/>{zh?'全部项目':'All projects'}</Link>
     <section className="project-lead"><div><small className="eyeline">{p.type[n]}</small><h1>{p.title[n]}</h1><p>{p.summary[n]}</p>
@@ -29,7 +32,7 @@ export function Project(){
     </div><ProjectArt id={p.id}/></section>
     <div className="detail-rows">{p.details.map((row,i)=><section key={row[1]}><small>0{i+1}</small><h2>{row[n]}</h2><p>{row[n+2]}</p></section>)}</div>
     <div className="project-links"><Link className="more" to={p.id==='particles'?'/blog/12/':'/blog/10/'}>{zh?'阅读项目笔记':'Read the case notes'} <Icon name="book"/></Link>
-    <Link className="more" to={'/projects/'+projects.find(a=>a.id!==id).id+'/'}>{zh?'下一个项目':'Next project'}<Icon name="arrow"/></Link></div>
+    <Link className="more" to={'/projects/'+projects[(projects.indexOf(p)+1)%projects.length].id+'/'}>{zh?'下一个项目':'Next project'}<Icon name="arrow"/></Link></div>
   </article>
 }
 export function Journal(){

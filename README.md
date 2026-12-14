@@ -2,6 +2,14 @@
 
 线上地址为 [20203022.github.io](https://20203022.github.io/)。网站默认使用中文，访客可切换英文界面和明暗主题。文章正文为中文，收藏和偏好保存在当前浏览器。
 
+## 精选作品
+
+- [鹈鹕骑行测试](https://20203022.github.io/projects/pelican/) 支持踏频拖动、变速和独立 SVG 下载。
+- [云际邮航](https://20203022.github.io/projects/skymail/) 是一款可使用键盘和触控操作的三维飞行游戏。
+- [TONE 01](https://20203022.github.io/projects/tone/) 是一支 30 秒的概念音响短片，配乐和画面都由代码生成。
+
+作品数据在 `frontend/src/showcase/works.js`，制作方法见 [studio](studio/)。
+
 ## 本地运行
 
 使用 Node.js 22.12+ 或 24。以下命令从仓库根目录开始。
